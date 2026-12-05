@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Co-Farmer · Interactive prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:#0B1E18;--bar:#0A1914;--panel:#10271F;--card:#153328;--card2:#1B3E31;--line:#26493B;
+  --ink:#EDF4EF;--muted:#9EB6AB;--dim:#6F8A7E;--leaf:#6BBF8A;--leaf2:#9AD9AE;--sand:#E9DCC3;
+  --maroon:#8A1538;--rose:#D9577E;--red:#E5574B;--amber:#EBAA3C;--blue:#5BAEDB;
+  --display:'Space Grotesk','Helvetica Neue',Arial,sans-serif;--text:Inter,system-ui,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 410px;grid-template-rows:58px minmax(0,1fr) 66px;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 20px;background:var(--bar);border-bottom:1px solid var(--line)}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--leaf);color:#0B2A1E;display:grid;place-items:center;font:700 16px var(--display)}
+.brand b{font:600 16px var(--display);letter-spacing:.02em}
+.brand small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.hsp{flex:1}
+.pill{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid #6b4a22;background:#2b2111;color:var(--amber)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{background:transparent;border:0;color:var(--muted);padding:6px 12px;font-size:12px;font-weight:600}
+.lang button[aria-pressed=true]{background:var(--leaf);color:#0B2A1E}
+#stage{position:relative;overflow:hidden;background:#0E241C;cursor:grab;touch-action:none}
+#stage.drag{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:auto;cursor:pointer;
+  background:rgba(12,31,24,.88);border:1px solid #3a6352;color:var(--ink);border-radius:7px;padding:4px 9px;font-size:11.5px;font-weight:600;
+  transition:opacity .3s, background .2s, border-color .2s;opacity:0;backdrop-filter:blur(3px)}
+.lbl span{display:block;font-weight:400;color:var(--muted);font-size:10.5px}
+.lbl.sel,.lbl:hover{background:var(--maroon);border-color:var(--rose)}
+.lbl.sel span,.lbl:hover span{color:#f3d5df}
+.lbl.ai{border-color:#4d86a8}
+.lbl.below{transform:translate(-50%,0)}
+.lbl.gate{background:var(--sand);color:#1B2724;border-color:var(--sand)}
+.lbl.gate span{color:#5C6B64}
+.lbl.off{opacity:0!important;pointer-events:none}
+.lbl .pn{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#0E2A21;font:800 10px/1 Inter,sans-serif;margin:-1px 6px -1px -3px;vertical-align:middle}
+.lbl.pin{padding:3px;border-radius:50%}.lbl.pin .pn{margin:0}.lbl.pin b,.lbl.pin span{display:none}
+#caption{position:absolute;left:18px;bottom:16px;max-width:min(520px,calc(100% - 36px));background:rgba(12,31,24,.9);border:1px solid var(--line);border-radius:12px;padding:12px 16px;backdrop-filter:blur(4px)}
+#capX{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--muted);font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
+#capX:hover{color:var(--ink);border-color:var(--leaf)}
+#capShow{position:absolute;left:18px;bottom:16px;display:none;background:rgba(12,31,24,.9);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600}
+#capShow:hover{border-color:var(--leaf)}
+#caption h2{padding-right:30px}
+#caption .k{font:600 11px var(--text);letter-spacing:.12em;text-transform:uppercase;color:var(--leaf)}
+#caption h2{margin:2px 0 2px;font:600 20px var(--display)}
+#caption p{margin:0;color:var(--muted);font-size:13px}
+#hint{position:absolute;right:16px;bottom:16px;font-size:11px;color:var(--dim);background:rgba(12,31,24,.75);padding:5px 9px;border-radius:7px}
+#offline{position:absolute;top:16px;left:50%;transform:translateX(-50%);background:var(--amber);color:#2a1c05;font-weight:700;font-size:12.5px;padding:7px 14px;border-radius:999px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#openBtn{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:var(--maroon);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(138,21,56,.45)}
+#openBtn:hover{background:#a51b45}
+.dim{position:absolute;inset:0;background:rgba(7,18,14,.62);opacity:0;pointer-events:none;transition:opacity .4s}
+.dim.on{opacity:1}
+.overlay{position:absolute;opacity:0;pointer-events:none;transition:opacity .45s, transform .45s;transform:translateY(14px)}
+.overlay.on{opacity:1;pointer-events:auto;transform:none}
+/* dashboard window */
+#dash{left:50%;top:50%;width:min(900px,calc(100% - 40px));transform:translate(-50%,-46%);background:#F4F7F5;color:#1B2724;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden}
+#dash.on{transform:translate(-50%,-50%)}
+.win{display:flex;align-items:center;gap:7px;padding:9px 14px;background:#E3EAE6;border-bottom:1px solid #d5ddd8;font-size:12px;color:#5C6B64}
+.win i{width:10px;height:10px;border-radius:50%;background:#d7dfda;display:inline-block}
+.win i:nth-child(1){background:#e26b5c}.win i:nth-child(2){background:#e9b44c}.win i:nth-child(3){background:#6fc27f}
+.win b{margin-left:8px;color:#1B2724}
+.win .sim{margin-left:auto;font-weight:700;color:#9b642d;background:#fff1df;border:1px solid #f1d6b7;border-radius:999px;padding:2px 8px;font-size:10.5px}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px}
+.kpi{background:#fff;border:1px solid #e2e9e5;border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:10.5px;color:#5C6B64;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font:700 26px var(--display);margin-top:3px;color:#14332A}
+.kpi .s{font-size:11px;color:#5C6B64}
+.dcards{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:10px;padding:0 14px 14px}
+.dc{background:#fff;border:1px solid #e2e9e5;border-radius:10px;padding:10px 12px}
+.dc h4{margin:0 0 6px;font-size:12.5px}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px solid #eef2ef}
+.row:last-child{border:0}
+.tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px}
+.ok{background:#e3f3e7;color:#257a47}.warn{background:#fff1df;color:#9b5b16}.bad{background:#fde6e4;color:#b23a2f}.offt{background:#eef1ef;color:#6b7a73}
+.legend{display:flex;gap:12px;font-size:10.5px;color:#5C6B64;margin-top:2px}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.dfoot{padding:0 14px 12px;font-size:10.5px;color:#6b7a73}
+/* phone */
+#phone{right:7%;top:50%;transform:translateY(-46%);width:300px;background:#0f1412;border-radius:36px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.55);border:2px solid #2b332f}
+#phone.on{transform:translateY(-50%)}
+.scr{background:#F1F4F2;border-radius:26px;overflow:hidden;color:#1B2724;min-height:520px}
+.pbar{display:flex;justify-content:space-between;padding:10px 18px 4px;font-size:11px;font-weight:600}
+.phead{display:flex;align-items:center;gap:10px;padding:8px 14px 12px;border-bottom:1px solid #dde4e0}
+.phead .av{width:34px;height:34px;border-radius:50%;background:var(--leaf);display:grid;place-items:center;font:700 14px var(--display);color:#0B2A1E}
+.phead b{font-size:14px}.phead small{display:block;font-size:11px;color:#5C6B64}
+.msgs{padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:13px;line-height:1.45}
+.msg .t{font-weight:700;font-size:12px;margin-bottom:3px}
+.msg.hot{border-left:0;box-shadow:inset 0 0 0 2px #f3c9a0}
+.msg .acts{display:flex;gap:6px;margin-top:8px}
+.msg .acts button{border:0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
+.ap{background:var(--leaf);color:#0B2A1E}.nn{background:#e7ecea;color:#38463f}
+.msg .done{margin-top:8px;font-size:12px;font-weight:700;color:#257a47}
+[dir=rtl] .msg,[dir=rtl] .phead{font-family:'Noto Sans Arabic',var(--text)}
+/* A vs B */
+#avb{left:50%;top:50%;width:min(880px,calc(100% - 40px));transform:translate(-50%,-46%);background:#F4F7F5;color:#1B2724;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);padding:18px 20px}
+#avb.on{transform:translate(-50%,-50%)}
+#avb h3{margin:0;font:600 20px var(--display)}
+#avb .sub{font-size:12.5px;color:#5C6B64;margin:2px 0 12px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.colx{border-radius:12px;padding:14px;color:#fff}
+.colx.a{background:#1E4A3C}.colx.b{background:var(--maroon)}
+.colx h4{margin:0 0 2px;font:600 16px var(--display)}
+.colx small{color:rgba(255,255,255,.75)}
+.mx{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+.mx:last-child{border:0}
+.mx span{font-size:12.5px;color:rgba(255,255,255,.85)}
+.mx b{font:700 22px var(--display)}
+.avbar{display:flex;align-items:center;gap:12px;margin-top:12px}
+.avbar button{background:#14332A;color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:700}
+.prog{flex:1;height:8px;background:#dfe7e2;border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--leaf)}
+.illus{margin-top:10px;font-size:11.5px;color:#9b642d;background:#fff1df;border:1px solid #f1d6b7;border-radius:8px;padding:7px 10px}
+/* side panel */
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px 20px 28px}
+aside .k{font:600 11px var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--leaf)}
+aside h3{margin:4px 0 6px;font:600 22px var(--display)}
+aside p.lede{margin:0 0 14px;color:var(--muted)}
+aside h5{margin:16px 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.card h4{margin:0 0 4px;font-size:14.5px}
+.card .m{font-size:12.5px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:12.5px;margin-top:6px}
+.kv dt{color:var(--dim)}.kv dd{margin:0}
+.slist{display:flex;flex-direction:column;gap:6px}
+.sitem{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;text-align:left;color:var(--ink);width:100%}
+.sitem:hover,.sitem.sel{border-color:var(--rose);background:#2a2230}
+.sitem .dot{width:10px;height:10px;border-radius:50%;margin-top:4px;flex:none}
+.sitem b{font-size:13px;display:block}
+.sitem small{color:var(--muted);font-size:12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:600}
+.btn:hover{border-color:var(--leaf)}
+.btn.red{border-color:#7a2a35;color:#ffb4bd}
+.btn.green{background:var(--leaf);color:#0B2A1E;border-color:var(--leaf)}
+.sw{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600;font-size:13px}
+.sw input{width:18px;height:18px;accent-color:var(--leaf)}
+.term{background:#07130F;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:10.2px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9fd8b3;height:230px;overflow:hidden;white-space:pre}
+.term .a{color:#f2c27a}.term .sd{color:#e7a54a}.term .hd{color:#5f7d70}
+.agent{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;cursor:pointer}
+.agent:hover,.agent.sel{border-color:#4d86a8}
+.agent h4{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.agent h4 i{width:9px;height:9px;border-radius:50%;background:var(--blue);display:inline-block}
+.agent.dir h4 i{background:var(--leaf)}
+.agent p{margin:4px 0 6px;font-size:12.5px;color:var(--muted)}
+.agent .out{font:11.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#0b1b15;border-radius:8px;padding:7px 9px;color:#cde7d6}
+.rules{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.rules li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px}
+.rules li b{color:var(--sand)}
+.log{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.log .e{border-radius:10px;padding:9px 11px;font-size:12.5px;border:1px solid var(--line);background:var(--card)}
+.log .e.pass{border-color:#3f8a5c}.log .e.fix{border-color:#b9832e}.log .e.rej{border-color:#a23b46}
+.log .e b{display:block;margin-bottom:2px}
+.log code{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:#cde7d6}
+.pc{padding:0;overflow:hidden}
+.pv{position:relative;height:230px;background:radial-gradient(circle at 50% 45%,#2a5444,#10271F 75%);cursor:grab}
+.pv:active{cursor:grabbing}
+.pvc{display:block;width:100%;height:100%}
+.pv span{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted);pointer-events:none}
+.pc .desc{padding:12px 14px;animation:fadeUp .5s .3s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.lbl.hov{background:var(--card2);border-color:var(--leaf)}
+.note{font-size:11.5px;color:var(--dim);margin-top:10px}
+footer{grid-column:1/3;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--bar);border-top:1px solid var(--line);overflow-x:auto}
+.steps{display:flex;gap:6px}
+.st{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.st b{color:var(--dim);margin-right:5px}
+.st[aria-current=true]{background:var(--leaf);color:#0B2A1E;border-color:var(--leaf)}
+.st[aria-current=true] b{color:#0B2A1E}
+.fsp{flex:1}
+.nav{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:700}
+.nav.next{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.nav[aria-pressed=true]{background:var(--amber);color:#2a1c05;border-color:var(--amber)}
+#err{display:none;position:absolute;inset:0;place-items:center;color:var(--muted);text-align:center;padding:30px}
+@media (max-width:980px){
+  .app{grid-template-columns:1fr;grid-template-rows:58px 52vh minmax(0,1fr) 66px}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  header .pill{display:none}
+  #phone{right:50%;transform:translate(50%,-46%) scale(.8)}#phone.on{transform:translate(50%,-50%) scale(.8)}
+  .dgrid{grid-template-columns:repeat(2,1fr)}.dcards{grid-template-columns:1fr}
+}
+#doc{position:absolute;right:16px;top:50%;width:min(370px,calc(100% - 32px));transform:translate(30px,-50%);opacity:0;pointer-events:none;background:rgba(11,29,23,.93);border:1px solid rgba(154,217,174,.25);border-radius:16px;padding:14px 16px 12px;box-shadow:0 24px 60px rgba(0,0,0,.45);backdrop-filter:blur(6px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);z-index:6}
+#doc.on{opacity:1;pointer-events:auto;transform:translate(0,-50%)}
+#doc.in .dbody{animation:fadeUp .5s ease both}
+#doc .dk{display:flex;justify-content:space-between;align-items:center;font:600 11px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9AD9AE}
+#doc .dk button{background:none;border:0;color:#8FA89C;font-size:20px;cursor:pointer;line-height:1}
+#doc h3{margin:8px 0 2px;font:700 19px/1.25 'Space Grotesk',Inter,sans-serif;color:#fff}
+#doc .dm{font:500 12px/1.4 Inter,sans-serif;color:#8FA89C;margin-bottom:8px}
+#doc p{margin:0 0 10px;font:400 14px/1.5 Inter,sans-serif;color:#DCE8E1}
+#doc canvas{width:100%;height:auto;display:block;background:rgba(255,255,255,.03);border-radius:12px}
+#doc .btns{margin-top:8px}
+#doc small{display:block;margin-top:6px;color:#6F8A7D;font-size:11px}
+#doc .dnav{display:flex;align-items:center;gap:8px;margin-top:10px}
+#doc .dnav button{white-space:nowrap;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#E8F1EC;border-radius:999px;padding:6px 12px;font:600 12px Inter,sans-serif;cursor:pointer}
+#doc .dnav button:disabled{opacity:.35;cursor:default}
+#doc #docNext{margin-left:auto;background:#6BBF8A;color:#0E2A21;border-color:#6BBF8A}
+#docDots{display:flex;gap:4px;flex-wrap:wrap}#docDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);cursor:pointer}#docDots i.on{background:#9AD9AE}
+.docgo{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(154,217,174,.4);background:linear-gradient(135deg,#1E6B44,#14513A);color:#fff;font:700 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.docgo span{font:400 12px Inter,sans-serif;color:#CFE7D8;display:block;margin-top:2px}
+@media (max-width:900px){#doc{top:auto;bottom:12px;transform:translate(0,30px)}#doc.on{transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">C</div>
+    <div class="brand"><b>Co-Farmer</b><small>Smart Retrofit · interactive prototype</small></div>
+    <div class="hsp"></div>
+    <span class="pill">Simulated data</span>
+    <div class="lang" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">EN</button><button id="lAr" aria-pressed="false">عربي</button></div>
+  </header>
+  <div id="stage">
+    <div id="labels"></div>
+    <div class="dim" id="dim"></div>
+    <button id="openBtn">Open the kit</button>
+    <div id="offline">Internet off · the ESP32 keeps running the farm on its saved ranges</div>
+    <div class="overlay" id="dash"></div>
+    <div class="overlay" id="phone"></div>
+    <div class="overlay" id="avb"></div>
+    <div id="doc" role="dialog" aria-label="Meet the sensors"><div class="dk"><span id="docN"></span><button id="docX" aria-label="Close">×</button></div><div class="dbody"><h3 id="docT"></h3><div class="dm" id="docM"></div><p id="docP"></p><canvas id="docC" width="640" height="230"></canvas><div class="btns" id="docB"></div><small id="docS"></small></div><div class="dnav"><button id="docPrev">‹ Back</button><div id="docDots"></div><button id="docPlay">▶ Auto</button><button id="docNext">Next ›</button></div></div>
+    <button id="capShow" aria-label="Show caption">Show caption</button>
+    <div id="caption"><button id="capX" aria-label="Hide caption" title="Hide">×</button><div class="k" id="capK"></div><h2 id="capT"></h2><p id="capP"></p></div>
+    <div id="hint">Drag to turn · right-drag to move · scroll to zoom · WASD to walk · ← → steps</div>
+    <div id="err">The 3D view needs WebGL, which this browser has turned off.</div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+  <footer>
+    <div class="steps" id="steps"></div>
+    <div class="fsp"></div>
+    <button class="nav" id="prev">← Back</button>
+    <button class="nav" id="tour" aria-pressed="false">▶ Auto tour</button>
+    <button class="nav next" id="next">Next →</button>
+  </footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function(){
+"use strict";
+/* ================= state ================= */
+const S={step:0,kitOpen:false,online:true,lang:'en',sel:null,selAgent:null,avbRun:false};
+const STEPS=[
+ ['The kit','Step 1 · The kit','One box, ten sensors','Open the box: every part flies out. Click a part to see what it measures and what it costs.'],
+ ['In the farm','Step 2 · In the farm','Fitted to the greenhouse the farm already has','Each sensor goes to its spot. The box mounts beside the farm’s existing switch panel.'],
+ ['Raw data','Step 3 · Raw data','Sensors → ESP32 → laptop','Every reading travels as one CSV line. Cut the internet: the ESP32 keeps running the farm.'],
+ ['Dashboard','Step 4 · Dashboard','The farm, in numbers per kilo','Energy, water and cost per kilo, plus tank and cooling-pad health.'],
+ ['AI advisors','Step 5 · AI advisors','A team of specialist agents, on the farm laptop','Raw data from the ESP32 flows into each agent. The Farm Director merges their reports into one plan. Press Trace a decision to follow one back to the sensors.'],
+ ['Guardrails','Step 6 · Guardrails','The AI proposes. Code decides.','Every plan passes a code check before the ESP32 sees it. Try sending an unsafe plan.'],
+ ['Insights','Step 7 · Insights','Plain advice, in Arabic or English','The farmer approves or rejects each change from their phone.']
+];
+/* ================= three setup (realistic) ================= */
+const stage=document.getElementById('stage');
+if(!window.THREE){document.getElementById('err').style.display='grid';return;}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){document.getElementById('err').style.display='grid';return;}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
+stage.insertBefore(renderer.domElement,stage.firstChild);
+const MAXANI=renderer.capabilities.getMaxAnisotropy();
+const LIN=c=>new THREE.Color(c).convertSRGBToLinear();
+const scene=new THREE.Scene();
+const SKY_TOP=0x5E93C2,SKY_HOR=0xF0DFC0,SKY_GND=0xC9AE82;
+scene.background=LIN(SKY_HOR);
+scene.fog=new THREE.Fog(LIN(SKY_HOR),55,150);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(190,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+  uniforms:{top:{value:new THREE.Color(SKY_TOP)},hor:{value:new THREE.Color(SKY_HOR)},gnd:{value:new THREE.Color(SKY_GND)}},
+  vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top,hor,gnd;varying vec3 vP;void main(){float h=vP.y;vec3 c=h>0.?mix(hor,top,pow(clamp(h*1.25,0.,1.),.6)):mix(hor,gnd,clamp(-h*8.,0.,1.));gl_FragColor=vec4(c,1.);}'}));
+scene.add(sky);
+const camera=new THREE.PerspectiveCamera(36,16/9,0.1,500);
+if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;}
+scene.add(new THREE.HemisphereLight(LIN(0xdde9f5),LIN(0xb89c70),0.28));
+const sun=new THREE.DirectionalLight(LIN(0xffeccc),1.9);sun.position.set(16,26,11);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);const sc=sun.shadow.camera;sc.left=-24;sc.right=24;sc.top=24;sc.bottom=-24;sc.near=1;sc.far=90;sun.shadow.bias=-0.00025;sun.shadow.normalBias=.02;
+scene.add(sun);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+/* ---------- textures ---------- */
+function ctex(w,h,draw,rep,srgb){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb!==false)t.encoding=THREE.sRGBEncoding;t.anisotropy=MAXANI;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
+function noise(g,w,h,base,amp,cells){const s=document.createElement('canvas');s.width=cells;s.height=cells;const sx=s.getContext('2d');const id=sx.createImageData(cells,cells);for(let i=0;i<cells*cells;i++){const v=Math.random()*255;id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=v;id.data[i*4+3]=255;}sx.putImageData(id,0,0);g.globalAlpha=amp;g.imageSmoothingEnabled=true;g.drawImage(s,0,0,w,h);g.globalAlpha=1;}
+function grain(g,w,h,n,cols,size){for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];const r=Math.random()*size+.4;g.fillRect(Math.random()*w,Math.random()*h,r,r);}}
+const sandMap=ctex(512,512,(g,w,h)=>{g.fillStyle='#CFB585';g.fillRect(0,0,w,h);noise(g,w,h,0,.25,16);noise(g,w,h,0,.15,64);grain(g,w,h,9000,['#c4a97c','#e4d2ad','#b89d70','#efe2c4'],1.4);g.globalCompositeOperation='multiply';g.fillStyle='rgba(214,191,147,.9)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';},[38,38]);
+const sandBump=ctex(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);noise(g,w,h,0,.6,32);grain(g,w,h,3000,['#fff','#000'],1);},[38,38],false);
+const floorMap=ctex(512,512,(g,w,h)=>{g.fillStyle='#9E9584';g.fillRect(0,0,w,h);noise(g,w,h,0,.18,24);grain(g,w,h,14000,['#a39b89','#d3ccbd','#8f887a','#e6e0d2'],2.2);},[8,5]);
+const floorBump=ctex(256,256,(g,w,h)=>{g.fillStyle='#777';g.fillRect(0,0,w,h);grain(g,w,h,6000,['#fff','#222','#bbb'],2.5);},[8,5],false);
+const netTex=ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.025)';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.32)';g.lineWidth=1;for(let i=0;i<=w;i+=8){g.beginPath();g.moveTo(i+.5,0);g.lineTo(i+.5,h);g.stroke();g.beginPath();g.moveTo(0,i+.5);g.lineTo(w,i+.5);g.stroke();}},[1,1]);
+const padMap=ctex(256,256,(g,w,h)=>{g.fillStyle='#C08447';g.fillRect(0,0,w,h);noise(g,w,h,0,.2,32);g.strokeStyle='rgba(110,62,22,.85)';g.lineWidth=2;for(let i=-256;i<512;i+=12){g.beginPath();g.moveTo(i,0);g.lineTo(i+150,256);g.stroke();g.beginPath();g.moveTo(i+150,0);g.lineTo(i,256);g.stroke();}},[6,2]);
+const padBump=ctex(256,256,(g,w,h)=>{g.fillStyle='#999';g.fillRect(0,0,w,h);g.strokeStyle='#222';g.lineWidth=3;for(let i=-256;i<512;i+=12){g.beginPath();g.moveTo(i,0);g.lineTo(i+150,256);g.stroke();g.beginPath();g.moveTo(i+150,0);g.lineTo(i,256);g.stroke();}},[6,2],false);
+const woodMap=ctex(256,256,(g,w,h)=>{g.fillStyle='#8A6440';g.fillRect(0,0,w,h);for(let i=0;i<90;i++){g.strokeStyle=`rgba(${60+Math.random()*40},${40+Math.random()*25},20,.35)`;g.lineWidth=Math.random()*2+.5;g.beginPath();const y=Math.random()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+Math.random()*8-4,w*.6,y+Math.random()*8-4,w,y+Math.random()*6-3);g.stroke();}});
+function labelTex(w,h,bg,lines,opt){opt=opt||{};return ctex(w,h,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);if(opt.noise)noise(g,W,H,0,opt.noise,16);lines.forEach(L=>{g.fillStyle=L.c||'#fff';g.font=(L.w||'600')+' '+L.s+'px '+(L.f||'Arial');g.textAlign=L.a||'center';g.textBaseline='middle';g.fillText(L.t,L.x*W,L.y*H);});if(opt.draw)opt.draw(g,W,H);});}
+function pcbTex(col,traceCol,label,sub,extra){return ctex(512,320,(g,W,H)=>{g.fillStyle=col;g.fillRect(0,0,W,H);g.strokeStyle=traceCol;g.lineWidth=3;g.lineCap='round';for(let i=0;i<34;i++){let x=Math.random()*W,y=Math.random()*H;g.beginPath();g.moveTo(x,y);for(let k=0;k<3;k++){if(Math.random()<.5)x+=(Math.random()-.5)*160;else y+=(Math.random()-.5)*120;g.lineTo(x,y);}g.stroke();}
+  g.fillStyle='#d9b35a';for(let i=0;i<40;i++){g.beginPath();g.arc(Math.random()*W,Math.random()*H,3.5,0,7);g.fill();}
+  g.fillStyle='#c9cdd0';[[14,14],[W-14,14],[14,H-14],[W-14,H-14]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,9,0,7);g.fill();g.fillStyle='#222';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillStyle='#c9cdd0';});
+  g.fillStyle='rgba(255,255,255,.92)';g.font='700 34px Arial';g.textAlign='left';g.fillText(label,26,H-30);if(sub){g.font='22px Arial';g.fillText(sub,26,H-66);}if(extra)extra(g,W,H);});}
+/* ---------- materials & helpers ---------- */
+const matCache={};
+function M(c,r,m,extra){const k=c+'_'+r+'_'+m;if(!extra&&matCache[k])return matCache[k];const mm=new THREE.MeshStandardMaterial(Object.assign({color:LIN(c),roughness:r==null?.7:r,metalness:m||0},extra||{}));if(mm.emissive&&extra&&typeof extra.emissive==='number')mm.emissive=LIN(extra.emissive);if(!extra)matCache[k]=mm;return mm;}
+function PM(c,o){const m=new THREE.MeshPhysicalMaterial(Object.assign({color:LIN(c)},o||{}));if(o&&typeof o.emissive==='number')m.emissive=LIN(o.emissive);return m;}
+const STEEL=M(0xC5CBCE,.36,.88),ALU=M(0xD4D8DA,.3,.85),BRASS=M(0xC09553,.32,.95),PVC=PM(0xE9ECEC,{roughness:.38,clearcoat:.3}),BLACKP=M(0x1E2221,.55,.05),RUBBER=M(0x111312,.8,0);
+function mesh(g,m,p,parent,shadow){const o=new THREE.Mesh(g,m);if(p)o.position.copy(p);o.castShadow=shadow!==false;o.receiveShadow=true;(parent||scene).add(o);return o;}
+function rgeo(w,h,d,r){if(THREE.RoundedBoxGeometry){const rr=Math.min(r==null?Math.min(w,h,d)*.12:r,Math.min(w,h,d)/2-.0005);if(rr>.002)return new THREE.RoundedBoxGeometry(w,h,d,3,rr);}return new THREE.BoxGeometry(w,h,d);}
+const box=(w,h,d,c,p,parent,r,m)=>mesh(rgeo(w,h,d),typeof c==='object'?c:M(c,r,m),p,parent);
+const sbox=(w,h,d,mat,p,parent)=>mesh(new THREE.BoxGeometry(w,h,d),mat,p,parent);
+const cyl=(rt,rb,h,c,p,parent,seg,r,m)=>mesh(new THREE.CylinderGeometry(rt,rb,h,seg||28),typeof c==='object'?c:M(c,r,m),p,parent);
+function bar(a,b,r,mat,parent,seg){const v=new THREE.Vector3().subVectors(b,a);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),seg||14),mat);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(V(0,1,0),v.clone().normalize());o.castShadow=true;o.receiveShadow=true;(parent||scene).add(o);return o;}
+function pipe(pts,r,mat,parent){for(let i=0;i<pts.length-1;i++)bar(pts[i],pts[i+1],r,mat,parent,16);pts.forEach((p,i)=>{if(i>0&&i<pts.length-1)mesh(new THREE.SphereGeometry(r*1.25,16,10),mat,p,parent);});}
+function cable(pts,r,col,parent){const c=new THREE.CatmullRomCurve3(pts);return mesh(new THREE.TubeGeometry(c,24,r,8,false),typeof col==='object'?col:M(col,.6,0),null,parent);}
+/* ground */
+const ground=new THREE.Mesh(new THREE.CircleGeometry(150,96),new THREE.MeshStandardMaterial({map:sandMap,bumpMap:sandBump,bumpScale:.04,roughness:.95,color:0xffffff}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ped=new THREE.Group();scene.add(ped);
+cyl(1.35,1.5,0.5,PM(0x1E4A3C,{roughness:.35,clearcoat:.6}),V(0,.25,0),ped,64);
+cyl(1.36,1.36,0.03,PM(0x6BBF8A,{roughness:.3,clearcoat:.5}),V(0,.515,0),ped,64);
+
+/* ================= greenhouse ================= */
+const gh=new THREE.Group();scene.add(gh);
+mesh(new THREE.BoxGeometry(17,.08,11),new THREE.MeshStandardMaterial({map:floorMap,bumpMap:floorBump,bumpScale:.03,roughness:.92}),V(0,.04,0),gh);
+const frameM=STEEL;
+[-8,-6,-4,-2,0,2,4,6,8].forEach(x=>{const main=x%4===0;
+  if(main){bar(V(x,0,5),V(x,3.5,5),.06,frameM,gh);bar(V(x,0,-5),V(x,3.5,-5),.06,frameM,gh);sbox(.28,.02,.28,STEEL,V(x,.09,5),gh);sbox(.28,.02,.28,STEEL,V(x,.09,-5),gh);}
+  bar(V(x,3.5,5),V(x,5.1,0),.045,frameM,gh);bar(V(x,3.5,-5),V(x,5.1,0),.045,frameM,gh);});
+bar(V(-8,5.1,0),V(8,5.1,0),.06,frameM,gh);
+[0,1,2].forEach(k=>{const t=(k+1)/3.2;[1,-1].forEach(s=>bar(V(-8,3.5+1.6*t,s*5*(1-t)),V(8,3.5+1.6*t,s*5*(1-t)),.03,frameM,gh));});
+[3.5,2.5].forEach(y=>{bar(V(-8,y,5),V(8,y,5),.04,frameM,gh);bar(V(-8,y,-5),V(8,y,-5),.04,frameM,gh);bar(V(8,y,-5),V(8,y,5),.04,frameM,gh);});
+bar(V(-8,3.5,-5),V(-8,3.5,5),.04,frameM,gh);
+function netMat(w,h){const t=netTex.clone();t.needsUpdate=true;t.repeat.set(w*5,h*5);t.wrapS=t.wrapT=THREE.RepeatWrapping;return new THREE.MeshStandardMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false,roughness:.9,color:0xffffff});}
+function pane(w,h,p,ry,rx){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),netMat(w,h));o.position.copy(p);o.rotation.y=ry||0;o.rotation.x=rx||0;gh.add(o);}
+pane(16,3.5,V(0,1.75,5));pane(16,3.5,V(0,1.75,-5));pane(10,3.5,V(8,1.75,0),Math.PI/2);
+const A=Math.atan(1.6/5),sl=Math.hypot(5,1.6);pane(16,sl,V(0,4.3,2.5),0,-(Math.PI/2-A));pane(16,sl,V(0,4.3,-2.5),0,(Math.PI/2-A));
+const gs=new THREE.Shape();gs.moveTo(-5,0);gs.lineTo(5,0);gs.lineTo(0,1.6);[-8,8].forEach(x=>{const g=new THREE.Mesh(new THREE.ShapeGeometry(gs),netMat(10,1.6));g.rotation.y=Math.PI/2;g.position.set(x,3.5,0);gh.add(g);});
+/* hydroponic gutters + lettuce (instanced) */
+function lettuceGeo(){const pos=[],col=[],idx=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const cIn=LIN(0xC9E58A),cMid=LIN(0x74B543),cOut=LIN(0x2E7A2C),cRib=LIN(0xE6F4C2),cEdge=LIN(0x245F24),tmp=new THREE.Color();
+  const whorls=[[4,.13,1.25,.035,.9,.5],[6,.2,.95,.05,.75,.3],[8,.27,.62,.055,.55,.12],[9,.31,.32,.06,.35,0]];
+  const NU=11,NV=9;
+  whorls.forEach(([n,L,el,W,cupK,shade],wi)=>{for(let k=0;k<n;k++){const a=(k+(wi%2)*.5)/n*Math.PI*2+rnd()*.35;const d=V(Math.cos(a),0,Math.sin(a)),sd=V(-Math.sin(a),0,Math.cos(a));
+    const Lk=L*(.88+rnd()*.24),Wk=W*(.85+rnd()*.3)*1.0,droop=(wi>=2?.9:.35)*(.8+rnd()*.4),ph=rnd()*6;const base=pos.length/3;
+    let sp=V(0,.01+wi*.004,0).addScaledVector(d,.012*wi);const spine=[],nrm=[];
+    for(let i=0;i<NU;i++){const u=i/(NU-1);const e=el-droop*u*u;const dir=d.clone().multiplyScalar(Math.cos(e)).add(V(0,Math.sin(e),0));const up=d.clone().multiplyScalar(-Math.sin(e)).add(V(0,Math.cos(e),0));spine.push(sp.clone());nrm.push(up);sp.addScaledVector(dir,Lk/(NU-1));}
+    for(let i=0;i<NU;i++){const u=i/(NU-1);const w=Wk*(u<.18?.35+u*3.6:1)*(1+.5*Math.min(u,.75))*(u>.72?Math.sqrt(Math.max(0,1-Math.pow((u-.72)/.28,2)))*.96+.04:1);
+      for(let j=0;j<NV;j++){const v=j/(NV-1)*2-1;const av=Math.abs(v);
+        const ruf=.024*(.3+u)*Math.pow(av,2)*Math.sin(ph+u*23+v*7)+.012*Math.sin(ph*2+u*41+v*3)*Math.pow(av,3);
+        const P=spine[i].clone().addScaledVector(sd,v*w).addScaledVector(nrm[i],cupK*w*v*v+ruf-(av<.15?-.003:0));
+        pos.push(P.x,P.y,P.z);
+        tmp.copy(cIn).lerp(cMid,Math.min(1,shade?1-shade+u*.4:.7+u*.3)).lerp(cOut,(wi/3)*.85*(.4+u*.6));
+        if(av<.1)tmp.lerp(cRib,.55*(1-u*.5));else if(av>.8)tmp.lerp(cEdge,.25*u);if(u<.15)tmp.lerp(cRib,.4);
+        const j2=.94+rnd()*.1;col.push(tmp.r*j2,tmp.g*j2,tmp.b*j2);}}
+    for(let i=0;i<NU-1;i++)for(let j=0;j<NV-1;j++){const q=base+i*NV+j;idx.push(q,q+NV,q+1,q+1,q+NV,q+NV+1);}}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+const LETTUCE=[];
+[-2.7,-.9,.9,2.7].forEach(z=>{
+  box(11,.13,.32,PVC,V(-.2,.95,z),gh);
+  [-5.7,5.3].forEach(x=>box(.06,.16,.34,M(0xDADFDF,.4),V(x,.95,z),gh));
+  for(let x=-5.2;x<=4.8;x+=2.5){bar(V(x-.12,0,z),V(x-.12,.88,z),.025,STEEL,gh);bar(V(x+.12,0,z),V(x+.12,.88,z),.025,STEEL,gh);sbox(.3,.03,.36,STEEL,V(x,.87,z),gh);}
+  for(let i=0;i<17;i++)LETTUCE.push([-5.4+i*.65,z]);});
+const lg=lettuceGeo();const lm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,color:0xffffff,side:THREE.DoubleSide});
+const lettuce=new THREE.InstancedMesh(lg,lm,LETTUCE.length);lettuce.castShadow=true;lettuce.receiveShadow=true;
+const cups=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.055,.09,16),M(0x2A2E2D,.6),LETTUCE.length);cups.castShadow=true;
+const dm=new THREE.Object3D();
+LETTUCE.forEach(([x,z],i)=>{const s=.86+Math.random()*.2;dm.position.set(x,1.06,z);dm.rotation.set(0,Math.random()*6.28,0);dm.scale.set(s,s*(.9+Math.random()*.2),s);dm.updateMatrix();lettuce.setMatrixAt(i,dm.matrix);
+  const k=.9+Math.random()*.18;lettuce.setColorAt(i,new THREE.Color(k,k,k*.97));dm.position.y=1.03;dm.scale.set(1,1,1);dm.updateMatrix();cups.setMatrixAt(i,dm.matrix);});
+gh.add(lettuce);gh.add(cups);
+/* tank, pump, pipes */
+const tankPts=[];for(let i=0;i<=26;i++){const y=i/26*1.3;const rib=(i%5===0&&i>0&&i<26)?.025:0;tankPts.push(new THREE.Vector2(.6+rib-(i>23?(i-23)*.05:0),y));}tankPts.push(new THREE.Vector2(0,1.3));
+mesh(new THREE.LatheGeometry(tankPts,48),M(0x2C5C7A,.5,0),V(-6.9,0,-3.9),gh);
+cyl(.24,.24,.08,M(0x1E2221,.6),V(-6.9,1.33,-3.9),gh,32);
+sbox(.7,.04,.55,STEEL,V(-6.0,.1,-3.9),gh);
+const motor=cyl(.15,.15,.38,M(0x3A6EA5,.45,.3),V(-5.95,.32,-3.9),gh,28);motor.rotation.z=Math.PI/2;
+for(let i=0;i<6;i++){const f=cyl(.165,.165,.012,M(0x2F5C8C,.5,.3),V(-6.1+i*.05,.32,-3.9),gh,28);f.rotation.z=Math.PI/2;}
+const volute=cyl(.17,.17,.14,M(0x2A2E2D,.5,.2),V(-6.22,.32,-3.9),gh,28);volute.rotation.z=Math.PI/2;
+pipe([V(-6.3,.32,-3.9),V(-6.75,.32,-3.9)],.045,PVC,gh);
+pipe([V(-5.75,.32,-3.9),V(-5.75,.95,-3.9),V(-5.75,.95,2.85)],.045,PVC,gh);
+[-2.7,-.9,.9,2.7].forEach(z=>pipe([V(-5.75,.95,z),V(-5.55,.98,z)],.02,M(0x222222,.6),gh));
+/* cooling pad wall (west) */
+const padMat=new THREE.MeshStandardMaterial({map:padMap,bumpMap:padBump,bumpScale:.06,roughness:.85,color:0xffffff});
+mesh(new THREE.BoxGeometry(.2,2.3,8.2),padMat,V(-7.86,1.75,-1.3),gh);
+const pad2Mat=new THREE.MeshStandardMaterial({map:padMap,bumpMap:padBump,bumpScale:.06,roughness:.85,color:0xffffff});
+mesh(new THREE.BoxGeometry(.22,2.3,2.6),pad2Mat,V(-7.86,1.75,1.8),gh);
+[-5.4,5.4].forEach(z=>sbox(.26,2.4,.06,ALU,V(-7.86,1.75,z*.8),gh));
+sbox(.26,.06,10.2,ALU,V(-7.86,2.92,0),gh);sbox(.34,.12,10.2,ALU,V(-7.86,.55,0),gh);
+pipe([V(-7.75,3.05,-4.6),V(-7.75,3.05,4.6)],.045,PVC,gh);
+/* sensor mounts: nothing floats */
+(()=>{const W=M(0xF2F2EE,.55),D=M(0x2A2E2D,.6);
+  bar(V(0,5.08,0),V(0,2.86,0),.012,D,gh);
+  for(let k=0;k<4;k++)cyl(.42-k*.03,.42-k*.03,.025,W,V(0,2.62+k*.07,0),gh,40);
+  [[.3,0],[-.3,0],[0,.3],[0,-.3]].forEach(([x,z])=>bar(V(x,2.5,z),V(x,2.83,z),.01,W,gh));
+  sbox(.03,.32,.32,STEEL,V(-7.73,2.28,.4),gh);
+  bar(V(-7.72,2.32,.4),V(-7.2,2.32,.4),.022,STEEL,gh);bar(V(-7.72,2.2,.4),V(-7.45,2.32,.4),.014,STEEL,gh);
+  [.12,-.12].forEach(z=>bar(V(-7.38,2.32,.4+z),V(-7.38,2.12,.4+z),.008,STEEL,gh));
+  bar(V(-7.86,3.05,2.6),V(-7.86,3.18,2.6),.012,STEEL,gh);
+})();
+/* exhaust fans (east) */
+const fans=[];
+[-2.3,2.3].forEach(z=>{const f=new THREE.Group();f.position.set(7.9,1.8,z);f.rotation.y=-Math.PI/2;gh.add(f);
+  box(1.45,1.45,.42,STEEL,V(0,0,-.12),f);
+  sbox(1.2,1.2,.02,M(0x1A1D1C,.7),V(0,0,.1),f);
+  for(let k=1;k<=4;k++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.15*k,.008,6,48),STEEL);ring.position.z=.2;f.add(ring);}
+  [0,Math.PI/2].forEach(a=>{const b=sbox(1.2,.015,.015,STEEL,V(0,0,.2),f);b.rotation.z=a;});
+  const bl=new THREE.Group();bl.position.z=.12;f.add(bl);
+  for(let b=0;b<6;b++){const h=new THREE.Group();h.rotation.z=b/6*Math.PI*2;const p=box(.2,.52,.012,ALU,V(0,.3,0),h);p.rotation.y=.45;bl.add(h);}
+  const hub=cyl(.09,.09,.1,STEEL,V(0,0,.14),f,24);hub.rotation.x=Math.PI/2;fans.push(bl);});
+/* existing switch panel */
+bar(V(6.7,0,4.75),V(6.7,1.2,4.75),.04,STEEL,gh);
+box(.78,.98,.24,M(0xB9C1C2,.4,.35),V(6.7,1.6,4.7),gh);
+for(let i=0;i<3;i++){box(.1,.24,.07,M(0x2A2E2D,.5),V(6.5+i*.2,1.6,4.84),gh);box(.04,.08,.03,M(0xE5574B,.5),V(6.5+i*.2,1.68,4.88),gh);}
+mesh(new THREE.PlaneGeometry(.5,.1),new THREE.MeshStandardMaterial({map:labelTex(256,52,'#f4f4f0',[{t:'MAIN PANEL · 230 V',s:24,c:'#1b2724',x:.5,y:.5}])}),V(6.7,1.95,4.83),gh,false);
+pipe([V(6.95,1.4,4.7),V(7.7,1.4,4.7),V(7.7,1.4,2.9)],.025,M(0x8E979A,.5,.3),gh);
+/* laptop outside */
+const lap=new THREE.Group();lap.position.set(11.4,0,3.2);scene.add(lap);
+mesh(rgeo(1.8,.07,1.0,.02),new THREE.MeshStandardMaterial({map:woodMap,roughness:.6}),V(0,1.0,0),lap);[[-.8,-.4],[.8,-.4],[-.8,.4],[.8,.4]].forEach(p=>bar(V(p[0],0,p[1]),V(p[0],.97,p[1]),.035,BLACKP,lap));
+box(1.0,.035,.66,ALU,V(0,1.055,.05),lap);
+mesh(new THREE.PlaneGeometry(.86,.5),new THREE.MeshStandardMaterial({color:0x2b2f2e,roughness:.6}),V(0,1.074,.08),lap,false).rotation.x=-Math.PI/2;
+const scrTex=ctex(512,320,(g,W,H)=>{g.fillStyle='#F4F7F5';g.fillRect(0,0,W,H);g.fillStyle='#14332A';g.fillRect(0,0,W,40);g.fillStyle='#EAF2EC';g.font='600 20px Arial';g.fillText('Co-Farmer · Greenhouse 1',14,27);
+  [['0.64','kWh/kg'],['30.0','L/kg'],['0.22','QAR/kg']].forEach((k,i)=>{g.fillStyle='#fff';g.fillRect(14+i*164,54,150,70);g.fillStyle='#14332A';g.font='700 30px Arial';g.fillText(k[0],26+i*164,98);g.fillStyle='#5C6B64';g.font='14px Arial';g.fillText(k[1],26+i*164,116);});
+  g.strokeStyle='#E5574B';g.lineWidth=3;g.beginPath();for(let x=0;x<480;x+=8)g.lineTo(16+x,210-Math.sin(x/60)*14-20);g.stroke();g.strokeStyle='#2F8F5B';g.beginPath();for(let x=0;x<480;x+=8)g.lineTo(16+x,250-Math.sin(x/70)*8);g.stroke();});
+const scrM=new THREE.MeshStandardMaterial({map:scrTex,emissive:0xffffff,emissiveMap:scrTex,emissiveIntensity:.85,roughness:.3});
+const scrP=new THREE.Group();scrP.position.set(0,1.075,-.27);scrP.rotation.x=-.28;lap.add(scrP);
+box(1.0,.64,.025,ALU,V(0,.32,0),scrP);mesh(new THREE.PlaneGeometry(.92,.57),scrM,V(0,.32,.014),scrP,false);
+const LAP=V(11.4,1.6,3.0);const SCREEN=V(11.4,1.386,2.855);
+bar(V(5.75,0,4.78),V(5.75,1.22,4.78),.04,STEEL,gh);sbox(.5,.04,.3,STEEL,V(5.75,1.22,4.7),gh);
+
+/* ================= the kit + parts ================= */
+const KIT_OPEN_POS=V(0,.52,0),KIT_INST_POS=V(5.75,1.25,4.65);
+const kit=new THREE.Group();kit.position.copy(KIT_OPEN_POS);scene.add(kit);
+const kitMat=PM(0x1E4A3C,{roughness:.42,clearcoat:.55,clearcoatRoughness:.3});
+const kitBody=mesh(rgeo(1.5,.6,1.0,.07),kitMat,V(0,.3,0),kit);
+sbox(1.4,.015,.9,M(0x0E1F18,.8),V(0,.598,0),kit);
+sbox(1.505,.03,1.005,RUBBER,V(0,.585,0),kit);
+const lidPivot=new THREE.Group();lidPivot.position.set(0,.6,-.5);kit.add(lidPivot);
+mesh(rgeo(1.52,.12,1.02,.05),PM(0x8A1538,{roughness:.38,clearcoat:.7,clearcoatRoughness:.2}),V(0,.06,.5),lidPivot);
+const plate=mesh(new THREE.PlaneGeometry(.8,.24),new THREE.MeshStandardMaterial({map:labelTex(512,154,'#E9DCC3',[{t:'CO-FARMER',s:58,w:'800',c:'#14332A',x:.5,y:.42,f:'Arial'},{t:'SMART RETROFIT KIT',s:24,c:'#5C6B64',x:.5,y:.78}]),roughness:.45,metalness:.2}),V(0,.122,.55),lidPivot,false);plate.rotation.x=-Math.PI/2;
+[-.45,.45].forEach(x=>{box(.12,.12,.05,STEEL,V(x,.48,.51),kit);});
+box(.22,.05,.06,STEEL,V(0,.5,.52),kit);
+const kitLed=mesh(new THREE.SphereGeometry(.022,12,8),new THREE.MeshStandardMaterial({color:LIN(0x9AF0B0),emissive:LIN(0x6BFF9A),emissiveIntensity:2}),V(.6,.45,.505),kit,false);
+const KIT_TOP=V(0,1.0,0);
+/* parts */
+function pcb(w,d,col,tex){const g=new THREE.Group();const side=M(col,.5);const top=new THREE.MeshStandardMaterial({map:tex,roughness:.45,metalness:.1});
+  const m=new THREE.Mesh(rgeo(w,.035,d,.006),[side,side,top,side,side,side]);m.castShadow=true;m.receiveShadow=true;g.add(m);return g;}
+function headers(g,n,x0,dx,z,y){for(let i=0;i<n;i++){sbox(.022,.03,.022,BLACKP,V(x0+i*dx,y,z),g);sbox(.008,.07,.008,BRASS,V(x0+i*dx,y-.03,z),g);}}
+function partESP(){const g=pcb(.62,.32,0x15191A,pcbTex('#15191A','#24302c','ESP32-DevKitC','3V3  GND  IO23  IO22',(c,W,H)=>{c.strokeStyle='#c9a24a';c.lineWidth=5;c.beginPath();let x=W-130,y=40;c.moveTo(x,y);for(let i=0;i<6;i++){y+=i%2?-40:40;x+=18;c.lineTo(x,y);}c.stroke();}));
+  const sh=mesh(rgeo(.3,.045,.24,.008),new THREE.MeshStandardMaterial({map:labelTex(256,200,'#BFC5C8',[{t:'ESP32-WROOM-32',s:24,c:'#3b4246',x:.5,y:.38,w:'700'},{t:'Espressif',s:18,c:'#3b4246',x:.5,y:.6}],{noise:.15}),roughness:.3,metalness:.85}),V(.08,.04,0),g);
+  box(.08,.04,.1,ALU,V(-.29,.035,0),g);[[-.18,-.1],[-.18,.1]].forEach(p=>box(.04,.02,.04,M(0x222222,.5),V(p[0],.03,p[1]),g));
+  headers(g,15,-.27,.038,.135,-.035);headers(g,15,-.27,.038,-.135,-.035);
+  mesh(new THREE.SphereGeometry(.012,8,6),new THREE.MeshStandardMaterial({color:LIN(0xff5544),emissive:LIN(0xff3322),emissiveIntensity:2}),V(-.2,.03,.03),g,false);return g;}
+function partRelay(){const g=pcb(.72,.4,0x1C5B49,pcbTex('#1C5B49','#2d7a62','4-CH RELAY','5V  IN1 IN2 IN3 IN4'));
+  const rtex=labelTex(256,200,'#2C78C2',[{t:'SRD-05VDC',s:26,x:.5,y:.32,w:'700'},{t:'-SL-C',s:22,x:.5,y:.5},{t:'10A 250VAC',s:18,x:.5,y:.72}]);
+  const side=M(0x2C78C2,.4);for(let i=0;i<4;i++){const r=new THREE.Mesh(rgeo(.14,.14,.17,.012),[side,side,side,side,new THREE.MeshStandardMaterial({map:rtex,roughness:.4}),side]);r.position.set(-.26+i*.17,.088,-.05);r.castShadow=true;g.add(r);
+    box(.14,.07,.07,M(0x2E8A5C,.5),V(-.26+i*.17,.05,.15),g);[-.04,.04].forEach(dx=>{const s=cyl(.018,.018,.012,STEEL,V(-.26+i*.17+dx,.09,.15),g,12);});
+    mesh(new THREE.SphereGeometry(.01,8,6),new THREE.MeshStandardMaterial({color:LIN(0xff6655),emissive:LIN(0xff2211),emissiveIntensity:i%2?2:0}),V(-.26+i*.17,.03,-.17),g,false);}
+  headers(g,6,-.1,.04,-.17,-.035);return g;}
+function partPSU(){const g=new THREE.Group();const top=new THREE.MeshStandardMaterial({map:ctex(256,160,(c,W,H)=>{c.fillStyle='#C3CACD';c.fillRect(0,0,W,H);c.fillStyle='#4a5256';for(let y=14;y<H-10;y+=12)for(let x=14;x<W-14;x+=12)if(x<W*.62){c.beginPath();c.arc(x,y,3.4,0,7);c.fill();}c.fillStyle='#fff';c.fillRect(W*.66,18,W*.3,H-36);c.fillStyle='#222';c.font='700 18px Arial';c.fillText('12V 5A',W*.69,60);c.font='12px Arial';c.fillText('INPUT 230VAC',W*.69,84);c.fillText('CE  ⚠',W*.69,106);}),roughness:.35,metalness:.8});
+  const s=ALU;const m=new THREE.Mesh(rgeo(.62,.22,.36,.015),[s,s,top,s,s,s]);m.castShadow=true;g.add(m);
+  box(.5,.06,.06,M(0x1E2221,.5),V(0,-.04,.2),g);for(let i=0;i<7;i++)cyl(.012,.012,.02,STEEL,V(-.21+i*.07,-.0,.2),g,10).rotation.x=Math.PI/2;return g;}
+function partSHT(){const g=pcb(.26,.2,0x5B2E8C,pcbTex('#5B2E8C','#7a4bb0','SHT31-D','VIN GND SCL SDA'));box(.06,.03,.06,M(0xEDEDED,.3),V(.03,.03,0),g);
+  headers(g,4,-.09,.04,-.085,-.03);g.userData.cab=cable([V(-.03,-.03,-.09),V(-.05,-.15,-.2),V(.05,-.32,-.3)],.012,M(0x1A1A1A,.55),g);return g;}
+function partLight(){const g=pcb(.24,.18,0x1E4FA0,pcbTex('#1E4FA0','#3466b8','GY-302','BH1750'));const d=new THREE.Mesh(new THREE.SphereGeometry(.05,24,12,0,Math.PI*2,0,Math.PI/2),PM(0xffffff,{roughness:.05,transparent:true,opacity:.6,clearcoat:1}));d.position.set(.04,.02,0);g.add(d);box(.04,.02,.04,M(0x222222,.5),V(.04,.025,0),g);headers(g,5,-.09,.035,-.075,-.03);return g;}
+function partPZEM(){const g=new THREE.Group();const lcd=ctex(256,128,(c,W,H)=>{c.fillStyle='#1F5FA8';c.fillRect(0,0,W,H);c.fillStyle='#E8F3FF';c.font='700 30px monospace';c.fillText('230.4V',14,44);c.fillText('2.35kW',14,84);c.font='18px monospace';c.fillText('18.6kWh  50Hz',14,114);});
+  const w=M(0xEFF0EC,.45);const body=new THREE.Mesh(rgeo(.46,.3,.14,.03),[w,w,w,w,w,w]);body.castShadow=true;g.add(body);
+  mesh(new THREE.PlaneGeometry(.32,.16),new THREE.MeshStandardMaterial({map:lcd,emissive:0xffffff,emissiveMap:lcd,emissiveIntensity:.7,roughness:.2}),V(0,.03,.072),g,false);
+  mesh(new THREE.PlaneGeometry(.3,.05),new THREE.MeshStandardMaterial({map:labelTex(256,44,'#EFF0EC',[{t:'PZEM-004T  100A',s:22,c:'#333',x:.5,y:.5,w:'700'}])}),V(0,-.1,.072),g,false);
+  const t=new THREE.Mesh(new THREE.TorusGeometry(.11,.04,14,32),M(0x1C1E1D,.55));t.position.set(0,-.36,0);t.castShadow=true;g.add(t);sbox(.05,.08,.09,M(0x1C1E1D,.55),V(0,-.24,0),g);
+  cable([V(-.15,-.15,0),V(-.2,-.3,.05),V(-.25,-.5,.1)],.014,M(0x1A1A1A,.55),g);return g;}
+function probe(len,col,cap,tip){const g=new THREE.Group();
+  if(tip==='bulb'){cyl(.04,.04,len,PM(0xDCEFF2,{roughness:.05,transparent:true,opacity:.55,clearcoat:1}),V(0,0,0),g,24);cyl(.016,.016,len*.9,M(0xB9C3C6,.3,.6),V(0,0,0),g,12);const b=new THREE.Mesh(new THREE.SphereGeometry(.05,20,14),PM(0xE8F6F8,{roughness:.02,transparent:true,opacity:.6,clearcoat:1}));b.position.y=-len/2-.02;g.add(b);
+    cyl(.06,.06,.13,M(cap,.4),V(0,len/2+.06,0),g,24);cyl(.03,.03,.06,STEEL,V(0,len/2+.15,0),g,16);}
+  else if(tip==='pins'){cyl(.05,.05,len,M(0x1B1D1C,.45),V(0,0,0),g,24);[-.022,.022].forEach(x=>cyl(.008,.008,.09,M(0xE6E9EA,.2,.9),V(x,-len/2-.045,0),g,10));cyl(.062,.062,.12,M(cap,.45),V(0,len/2+.06,0),g,24);}
+  else{cyl(.03,.03,len,STEEL,V(0,0,0),g,20);mesh(new THREE.SphereGeometry(.03,16,10),STEEL,V(0,-len/2,0),g);cyl(.04,.035,.08,M(0x1A1A1A,.6),V(0,len/2+.04,0),g,16);}
+  cable([V(0,len/2+.1,0),V(.05,len/2+.3,0),V(.18,len/2+.42,.04)],.013,M(0x161716,.55),g);return g;}
+function partFlow(){const g=new THREE.Group();const b=cyl(.075,.075,.34,M(0x1E2221,.5),V(0,0,0),g,28);b.rotation.z=Math.PI/2;
+  [-.21,.21].forEach(x=>{const r=cyl(.06,.06,.1,BRASS,V(x,0,0),g,24);r.rotation.z=Math.PI/2;for(let k=0;k<4;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(.06,.006,6,24),BRASS);t.position.set(x+(k-1.5)*.022,0,0);t.rotation.y=Math.PI/2;g.add(t);}});
+  box(.14,.1,.12,M(0x1E2221,.5),V(0,.1,0),g);mesh(new THREE.PlaneGeometry(.12,.05),new THREE.MeshStandardMaterial({map:labelTex(128,52,'#1E2221',[{t:'YF-S201',s:22,c:'#d9dcdc',x:.5,y:.5,w:'700'}])}),V(0,.1,.061),g,false);
+  [[0xD94A3B,-.02],[0x111111,0],[0xE8C547,.02]].forEach(([c,dz])=>cable([V(0,.15,dz),V(.04,.3,dz),V(.14,.4,dz)],.007,M(c,.5),g));return g;}
+function partLevel(){const g=pcb(.3,.22,0x1C5B49,pcbTex('#1C5B49','#2d7a62','JSN-SR04T','TRIG ECHO'));const c=cyl(.07,.07,.14,M(0x202322,.5),V(.04,-.09,0),g,28);cyl(.064,.064,.01,ALU,V(.04,-.165,0),g,28);cable([V(.04,-.02,0),V(-.05,.0,.06),V(-.1,.02,.1)],.01,M(0x161716,.55),g);return g;}
+
+const PARTS=[
+ {id:'sht_in',name:'Air sensor (inside)',short:'Air in',model:'SHT31 temperature + humidity',mk:partSHT,col:'#6BBF8A',meas:'Air temperature and humidity among the plants',where:'Hangs in the middle of the greenhouse, at plant height',why:'Shows when the crop is heat-stressed and whether cooling is working',price:'$1–3 (≈ QAR 4–11)',ex:V(-3.75,3.05,.2),inst:V(0,2.35,0),is:2.3,sensor:true,kind:['temp_air','C',33.6,'humidity','%',58]},
+ {id:'sht_pad',name:'Air sensor (pad outlet)',short:'Air at pad',model:'SHT31 temperature + humidity',mk:partSHT,col:'#6BBF8A',meas:'Temperature of the air coming off the cooling pad',where:'Just inside the cooling-pad wall',why:'If it gets close to the outside temperature, the pad is clogged or dry',price:'$1–3 (≈ QAR 4–11)',ex:V(-2.5,3.05,.2),inst:V(-7.38,2.08,.4),is:2.3,sensor:true,kind:['temp_pad','C',29.1]},
+ {id:'light',name:'Light sensor',short:'Light',model:'BH1750',mk:partLight,col:'#E9DCC3',meas:'How strong the sunlight is (lux)',where:'Under the roof',why:'Decides when to shade, and how much heat is coming in',price:'$1–2 (≈ QAR 4–7)',ex:V(-1.25,3.05,.2),inst:V(.2,4.7,-1.2),is:2.4,sensor:true,kind:['light','lux',52300]},
+ {id:'esp32',name:'Controller (ESP32)',short:'ESP32',model:'ESP32 microcontroller + SD card',mk:partESP,col:'#9AD9AE',meas:'Nothing: it is the brain. Reads every sensor every few seconds',where:'Inside the Co-Farmer box, beside the farm’s switch panel',why:'Runs the safety rules and keeps the farm running with no internet. Saves every reading to an SD card',price:'$2–10 (≈ QAR 7–36)',ex:V(0,3.05,.2),inst:KIT_INST_POS.clone().add(V(0,.35,0)),is:.3,box:true},
+ {id:'relay',name:'Relay board',short:'Relays',model:'4-channel relay board',mk:partRelay,col:'#9AD9AE',meas:'Nothing: it switches the farm’s existing equipment',where:'Inside the box, wired alongside the old switches',why:'Turns the existing fans, pad pump and nutrient pump on and off. If the kit fails, the old switches still work (our design idea)',price:'To confirm',ex:V(1.25,3.05,.2),inst:KIT_INST_POS.clone().add(V(0,.3,0)),is:.3,box:true},
+ {id:'psu',name:'Power supply',short:'Power',model:'12 V / 5 V supply',mk:partPSU,col:'#9AD9AE',meas:'Nothing: powers the box',where:'Inside the box',why:'Feeds the controller and every sensor',price:'To confirm',ex:V(2.5,3.05,.2),inst:KIT_INST_POS.clone().add(V(0,.25,0)),is:.3,box:true},
+ {id:'pzem',name:'Energy meter',short:'Energy',model:'PZEM-004T + current clamp',mk:partPZEM,col:'#EBAA3C',meas:'Electricity used by the fans and pumps (kWh)',where:'Clamped on the cooling circuit’s power cable',why:'Gives energy per kilo: the number that shows whether cooling is efficient',price:'$7–11 (≈ QAR 25–40)',ex:V(3.75,3.05,.2),inst:V(7.45,1.2,3.6),is:2.3,sensor:true,kind:['power','W',2350]},
+ {id:'ds18',name:'Water temperature probe',short:'Water temp',model:'DS18B20 waterproof',mk:()=>probe(.55,0xC9CFD2,0x222222),col:'#5BAEDB',meas:'Temperature of the nutrient water at the roots',where:'In the nutrient tank',why:'Lets us cool the roots instead of all the air',price:'$7 (≈ QAR 25)',ex:V(-3.75,1.6,.2),inst:V(-6.6,1.55,-3.55),is:2.3,sensor:true,kind:['temp_water','C',25.4]},
+ {id:'ph',name:'pH probe',short:'pH',model:'Analog pH probe',mk:()=>probe(.5,0xDDE7EA,0x2C5FA8,'bulb'),col:'#5BAEDB',meas:'How acidic the nutrient water is',where:'In the nutrient tank',why:'If pH drifts, plants can’t absorb their nutrients',price:'$40–65 (≈ QAR 146–237)',ex:V(-2.5,1.6,.2),inst:V(-7.2,1.6,-3.6),is:2.3,sensor:true,kind:['ph','pH',6.1]},
+ {id:'ec',name:'EC probe',short:'EC',model:'Industrial EC probe',mk:()=>probe(.5,0x222222,0x1E4A3C,'pins'),col:'#5BAEDB',meas:'How strong the nutrients in the water are',where:'In the nutrient tank',why:'Shows when to add nutrients or dilute',price:'$199 (≈ QAR 724)',ex:V(-1.25,1.6,.2),inst:V(-6.85,1.6,-4.25),is:2.3,sensor:true,kind:['ec','mS/cm',1.82]},
+ {id:'level',name:'Tank level sensor',short:'Tank level',model:'Waterproof ultrasonic',mk:partLevel,col:'#5BAEDB',meas:'How full the nutrient tank is',where:'Above the tank',why:'Blocks the pump before it runs dry',price:'To confirm',ex:V(1.25,1.6,.2),inst:V(-6.9,1.52,-3.9),is:2.3,sensor:true,kind:['level','%',71]},
+ {id:'flow_cool',name:'Flow meter (cooling)',short:'Flow · cooling',model:'Hall-effect flow meter',mk:partFlow,col:'#D9577E',meas:'Water going to the cooling pad',where:'On the pad’s water pipe',why:'Cooling can use 2.6–3.5× more water than the plants (ICBA, UAE). This measures it',price:'To confirm',ex:V(2.5,1.6,.2),inst:V(-7.75,3.05,2.6),iry:Math.PI/2,is:2.3,sensor:true,kind:['flow_cool','L/min',14.2]},
+ {id:'flow_irr',name:'Flow meter (irrigation)',short:'Flow · plants',model:'Hall-effect flow meter',mk:partFlow,col:'#D9577E',meas:'Water going to the plants',where:'Right after the nutrient pump',why:'Keeps plant water separate from cooling water',price:'To confirm',ex:V(3.75,1.6,.2),inst:V(-5.75,.95,-2.9),iry:Math.PI/2,is:2.3,sensor:true,kind:['flow_irr','L/min',6.8]}
+];
+PARTS.forEach((p,i)=>{p.obj=p.mk();p.obj.traverse(o=>{if(o.isMesh){o.castShadow=true;o.userData.part=p;}});
+  p.home=KIT_OPEN_POS.clone().add(V(((i%5)-2)*.22,.25,(Math.floor(i/5)-1)*.2));
+  p.obj.position.copy(p.home);p.obj.scale.setScalar(.01);scene.add(p.obj);p.cur='box';p.spin=Math.random()*6;});
+/* ================= tween engine ================= */
+const tweens=[];
+function tween(dur,fn,delay,done){tweens.push({t0:performance.now()+(delay||0),dur,fn,done});}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function moveObj(o,to,scale,dur,delay,lift){const from=o.position.clone(),s0=o.scale.x;const mid=from.clone().lerp(to,.5);mid.y=Math.max(from.y,to.y)+(lift||0);
+  tween(dur,k=>{const e=ease(k);const a=from.clone().lerp(mid,e),b=mid.clone().lerp(to,e);o.position.copy(a.lerp(b,e));o.scale.setScalar(s0+(scale-s0)*e);},delay);}
+function layout(name){
+  PARTS.forEach((p,i)=>{
+    p.busy=performance.now()+(name==='installed'?1500+i*90:name==='exploded'?1100+i*60:700+i*20)+80;
+    if(name==='box'){moveObj(p.obj,p.home,.01,700,i*20,0);}
+    else if(name==='exploded'){moveObj(p.obj,p.ex,1.45,1100,i*60,1.2);}
+    else if(name==='installed'){moveObj(p.obj,p.inst,p.box?.05:p.is,1500,i*90,p.box?1:3.2);}
+    p.cur=name;
+  });
+  if(name==='installed'){moveObj(kit,KIT_INST_POS,.62,1400,200,1.5);setLid(0,900,1300);}
+  else{moveObj(kit,KIT_OPEN_POS,1,1000,0,1);}
+}
+let lidA=0;function setLid(target,dur,delay){const a0=lidA;tween(dur||700,k=>{lidA=a0+(target-a0)*ease(k);lidPivot.rotation.x=-lidA;},delay||0);}
+/* greenhouse rise */
+let ghShown=false;gh.position.y=-7;gh.visible=false;
+function showGH(on){if(on===ghShown)return;ghShown=on;const y0=gh.position.y,y1=on?0:-7;gh.visible=true;
+  tween(1100,k=>{gh.position.y=y0+(y1-y0)*ease(k);ped.position.y=on?-1.2*ease(k):-1.2*(1-ease(k));},0,()=>{if(!on)gh.visible=false;});}
+/* ================= AI layer: an agent board beside the farm laptop ================= */
+const ai=new THREE.Group();scene.add(ai);ai.visible=false;
+const ALLS=['sht_in','sht_pad','light','pzem','ds18','ph','ec','level','flow_cool','flow_irr'];
+const AGENTS=[
+ {id:'env',name:'Agri-Environment',col:'#5BAEDB',reads:['sht_in','sht_pad','light'],src:'Air temperature, humidity, light + weather forecast',does:'Watches air temperature, humidity, light and the weather forecast. Spots heat stress before it happens.',out:'Forecast Thu 46 °C. Inside air will pass 32 °C by 10:00.'},
+ {id:'water',name:'Water & Nutrients',col:'#5BAEDB',reads:['ds18','ph','ec','level','flow_irr'],src:'Root water temp, pH, EC, tank level, plant water flow',does:'Checks the nutrient tank: EC, pH, water temperature and level, plus every pump run.',out:'EC 1.8 mS/cm, in range. Root water 25.4 °C: 1.4 °C above target.'},
+ {id:'crop',name:'Crop Science',col:'#5BAEDB',reads:['sht_in','ds18'],src:'Crop profile (lettuce, week 3) + air and root temperature',does:'Knows what the crop needs at each growth stage, and sets the target bands for the others.',out:'Lettuce, week 3: roots 22–24 °C, air below 30 °C.'},
+ {id:'data',name:'Data & Analytics',col:'#5BAEDB',reads:['pzem','flow_cool','sht_pad'],src:'History of energy use, cooling water and pad air',does:'Reads the history: trends, anomalies and short forecasts.',out:'Pad 2 outlet is 4 °C warmer than last week. Likely clogging.'},
+ {id:'diag',name:'Diagnosis',col:'#5BAEDB',reads:ALLS,src:'A fact sheet built from every reading',does:'The team’s fine-tuned model. Turns a fact sheet into evidence, diagnosis, severity, do and don’t.',out:'Severity medium. Do: clean pad 2. Don’t: raise fan speed.'},
+ {id:'market',name:'Market & Strategy',col:'#5BAEDB',reads:[],src:'Local prices and the season (no sensors)',does:'Prices and crop choice. Advice only: it can never change a setting.',out:'Next cycle: basil fits this bed in summer (advice only).'},
+ {id:'trans',name:'Translator',col:'#5BAEDB',reads:[],src:'The Farm Director’s plan',does:'Rewrites every message in simple Arabic for the farmer.',out:'Writes the plan in simple Arabic for the farmer’s phone.'},
+ {id:'dir',name:'Farm Director',col:'#6BBF8A',reads:[],src:'Every agent’s report',does:'Merges every report into one plan: new ranges for the ESP32, and a to-do list for the farmer.',out:'Plan v14: pre-cool from 05:00 · root water ≤ 24 °C · clean pad 2.',dir:true}
+];
+const CHECK={id:'check',name:'Code check',col:'#E9DCC3',src:'Hard limits for this farm',out:'Clamps or blocks any unsafe setting before the ESP32 sees it.'};
+const BOARD=V(12.4,3.35,0.0);
+const board=new THREE.Group();board.position.copy(BOARD);ai.add(board);
+mesh(new THREE.PlaneGeometry(7.0,4.7),PM(0x0E2A21,{transparent:true,opacity:.86,roughness:.25,clearcoat:.6,side:THREE.DoubleSide}),V(0,0,0),board,false);
+[[-3.5,0,.06,4.8],[3.5,0,.06,4.8]].forEach(([x,y,w,h])=>sbox(w,h,.08,STEEL,V(x,y,0),board));
+[2.35,-2.35].forEach(y=>sbox(7.06,.06,.08,STEEL,V(0,y,0),board));
+[-3.1,3.1].forEach(x=>bar(V(x,-2.35,0),V(x,-3.35,0),.05,STEEL,board));
+const hdr=mesh(new THREE.PlaneGeometry(3.6,.32),new THREE.MeshBasicMaterial({map:labelTex(720,64,'#0E2A21',[{t:'AI ADVISORS · RUNNING ON THE FARM LAPTOP',s:28,c:'#9AD9AE',x:.5,y:.55,w:'700'}]),toneMapped:false}),V(0,2.12,.03),board,false);
+function wrapText(g,t,x,y,maxW,lh,maxL){const w=t.split(' ');let line='',n=0;for(let i=0;i<w.length;i++){const test=line?line+' '+w[i]:w[i];if(g.measureText(test).width>maxW&&line){g.fillText(line,x,y+n*lh);n++;line=w[i];if(n>=maxL-1&&i<w.length-1){let rest=w.slice(i).join(' ');while(g.measureText(rest+'…').width>maxW&&rest.length>3)rest=rest.slice(0,-1);g.fillText(rest+'…',x,y+n*lh);return;}}else line=test;}if(line)g.fillText(line,x,y+n*lh);}
+const CARDTXT={env:['Heat & climate','Air · humidity · light · forecast','Air passes 32 °C by 10:00'],water:['Nutrient tank','Root water · pH · EC · level','Root water 1.4 °C too warm'],crop:['What the crop needs','Crop profile · air · roots','Roots 22–24 °C, air < 30 °C'],data:['Trends & faults','Energy · water · pad history','Pad 2 is 4 °C warmer: clogging'],diag:['Finds the cause','Every reading','Clean pad 2. Don’t raise fans.'],market:['Prices & crop choice','Prices · season','Basil fits next cycle (advice)'],trans:['Arabic for the farmer','The final plan','Plan in simple Arabic'],dir:['Merges every report into one plan','All agent reports','Pre-cool 05:00 · roots ≤ 24 °C · clean pad 2'],check:['Safety limits','The farm’s hard limits','Blocks any unsafe setting']};
+function cardTex(a,W,H){return ctex(W,H,(g)=>{const isC=a===CHECK,isD=!!a.dir,T=CARDTXT[a.id],u=H/448;g.fillStyle=isC?'#F6EEDB':'#FFFFFF';g.fillRect(0,0,W,H);const ac=isC?'#7A5A1A':isD?'#17603A':'#1F5F88';g.fillStyle=isC?'#C9A24E':isD?'#2E8B57':'#3C8DC0';g.fillRect(0,0,W,20*u);
+  const pad=30*u;g.fillStyle=ac;g.beginPath();g.arc(pad+34*u,86*u,34*u,0,7);g.fill();g.fillStyle='#fff';g.font='800 '+(34*u)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(isC?'✓':isD?'★':'AI',pad+34*u,88*u);
+  g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#0F2A22';let fs=(isD?74:66);g.font='800 '+fs*u+'px Arial';while(g.measureText(a.name).width>W-pad*2-84*u&&fs>40){fs-=2;g.font='800 '+fs*u+'px Arial';}g.fillText(a.name,pad+84*u,110*u);
+  g.fillStyle=ac;fs=isD?50:50;g.font='700 '+fs*u+'px Arial';while(g.measureText(T[0]).width>W-pad*2&&fs>30){fs-=2;g.font='700 '+fs*u+'px Arial';}g.fillText(T[0],pad,186*u);
+  const by=222*u;g.fillStyle=isC?'#EADBB7':isD?'#E3F2E8':'#E6F0F7';g.fillRect(pad*.5,by,W-pad,H-by-18*u);
+  g.fillStyle='#0F2A22';g.font='700 '+(isD?54:50)*u+'px Arial';wrapText(g,T[2],pad,by+66*u,W-pad*2,(isD?60:58)*u,isD?2:3);});}
+function card(a,x,y,w,h){const tex=cardTex(a,Math.round(w*400),Math.round(h*400));tex.anisotropy=renderer.capabilities.getMaxAnisotropy();const m=new THREE.MeshBasicMaterial({map:tex,toneMapped:false,color:0xeeeeee});
+  const o=mesh(rgeo(w,h,.04,.03),[M(0xDCE3DF,.5),M(0xDCE3DF,.5),M(0xDCE3DF,.5),M(0xDCE3DF,.5),m,M(0xDCE3DF,.5)],V(x,y,.06),board);o.userData.agent=a;a.obj=o;a.mat=m;a.local=V(x,y,.06);a.pos=BOARD.clone().add(V(x,y,.1));return o;}
+const dirA=AGENTS[7];card(dirA,0,1.32,3.1,1.05);
+[['env',-2.5],['water',-.84],['crop',.84],['data',2.5]].forEach(([id,x])=>card(AGENTS.find(a=>a.id===id),x,.05,1.55,1.12));
+[['diag',-2.5],['market',-.84],['trans',.84]].forEach(([id,x])=>card(AGENTS.find(a=>a.id===id),x,-1.32,1.55,1.12));
+card(CHECK,2.5,-1.32,1.55,1.12);
+const gateG=CHECK.obj,gateMat=CHECK.mat,GATE=CHECK.pos.clone();
+const bus=sbox(6.6,.07,.05,new THREE.MeshBasicMaterial({color:LIN(0x9AD9AE),toneMapped:false}),V(0,-2.08,.08),board);
+mesh(new THREE.PlaneGeometry(2.4,.2),new THREE.MeshBasicMaterial({map:labelTex(480,40,'#0E2A21',[{t:'raw data from the ESP32',s:22,c:'#9AD9AE',x:.5,y:.55}]),toneMapped:false}),V(-2.0,-2.22,.03),board,false);
+/* ================= paths & pulses ================= */
+const paths=[];
+function arc(a,b,h){const m=a.clone().lerp(b,.5);m.y=Math.max(a.y,b.y)+h;return new THREE.CatmullRomCurve3([a,m,b]);}
+function mkPath(curve,color,kind){const g=new THREE.Group();scene.add(g);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,50,.03,6,false),new THREE.MeshBasicMaterial({color:LIN(color),transparent:true,opacity:.5}));g.add(tube);g.visible=false;const o={curve,g,tube,color,kind,pulses:[]};paths.push(o);return o;}
+const KIT_PT=KIT_INST_POS.clone().add(V(0,.4,0));
+PARTS.filter(p=>p.sensor).forEach(p=>{p.path=mkPath(arc(p.inst.clone(),KIT_PT,1.0+Math.random()*.8),new THREE.Color(p.col).getHex(),'sensor');});
+const upPath=mkPath(arc(KIT_PT,LAP,.25),0x9AD9AE,'up');
+const BL=(x,y,z)=>BOARD.clone().add(V(x,y,z||.12));
+const busPath=mkPath(new THREE.CatmullRomCurve3([LAP.clone().add(V(0,.12,0)),V(10.0,.95,1.3),BL(-3.3,-2.08,.14),BL(3.3,-2.08,.14)]),0x9AD9AE,'ai');
+let busU0=.4;(()=>{let best=1e9;for(let i=0;i<=200;i++){const u=i/200,d=busPath.curve.getPointAt(u).distanceTo(BL(-3.3,-2.08,.14));if(d<best){best=d;busU0=u;}}})();
+const gatePath=mkPath(new THREE.CatmullRomCurve3([BL(1.6,1.32,.22),BL(3.05,1.34,.26),BL(3.78,.7,.28),BL(3.78,-.9,.28),BL(3.3,-1.32,.3),GATE.clone().add(V(0,0,.25)),BL(2.5,-2.5,.5),LAP.clone().add(V(.3,.3,.2)),V(8.6,3.0,4.2),KIT_PT.clone()]),0x6BBF8A,'gate');
+let gateU=.5;(()=>{let best=1e9;for(let i=0;i<=200;i++){const u=i/200,d=gatePath.curve.getPointAt(u).distanceTo(GATE.clone().add(V(0,0,.25)));if(d<best){best=d;gateU=u;}}})();
+const pulseG=new THREE.SphereGeometry(.11,12,10);
+const glowTex=ctex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.4)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});
+function spawnPulse(path,dur,color){const c=LIN(color||path.color);const m=new THREE.Mesh(pulseG,new THREE.MeshBasicMaterial({color:c}));const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(.75,.75,1);m.add(sp);scene.add(m);path.pulses.push({m,t0:performance.now(),dur:dur||1100});}
+/* ================= labels ================= */
+const labelsEl=document.getElementById('labels');const LABELS=[];
+function DOCK(){return S.doc>=0&&typeof DOC!=='undefined'?DOC[S.doc].k:'';}
+function addLabel(html,getPos,show,cls,onClick){const el=document.createElement('div');el.className='lbl off '+(cls||'');el.innerHTML=html;labelsEl.appendChild(el);if(onClick)el.addEventListener('click',e=>{e.stopPropagation();onClick();});const L={el,getPos,show};LABELS.push(L);return L;}
+const PNUM={sht_in:1,sht_pad:2,flow_cool:3,pzem:4,light:5,ds18:6,ph:7,ec:8,level:9,flow_irr:10};
+PARTS.forEach(p=>{p.lbl=addLabel((PNUM[p.id]?'<i class="pn" style="background:'+p.col+'">'+PNUM[p.id]+'</i>':'')+'<b>'+p.short+'</b>',()=>p.obj.position.clone().add(V(0,p.cur==='installed'?.42:.36,0)),()=>(S.step===0&&S.kitOpen)||(S.step===1&&p.sensor),'',()=>selectPart(p));
+  p.lbl2=addLabel('<b>'+p.short+'</b><span>'+p.meas.split(' (')[0]+'</span>',()=>p.obj.position.clone().add(V(0,.45,0)),()=>S.step===1&&p.sensor&&S.sel===p&&S.doc<0,'sel',()=>selectPart(p));p.lbl.part=p;p.lbl2.pri=0;});
+addLabel('<b>Co-Farmer box</b><span>ESP32 + relays + power</span>',()=>kit.position.clone().add(V(0,.75,0)),()=>(S.step===1&&(S.doc<0||DOCK()==='open'||DOCK()==='close'))||S.step===2,'',()=>selectPart(PARTS[3])).pri=1;
+addLabel('<b>Existing switch panel</b><span>still works if the kit fails</span>',()=>V(6.85,2.35,4.7),()=>false,'');
+addLabel('<b>Cooling pad wall</b>',()=>V(-7.9,3.4,-2.2),()=>S.step===1&&DOCK()==='sht_pad','');
+addLabel('<b>Exhaust fans</b>',()=>V(7.9,2.9,-2.3),()=>S.step===2,'');
+addLabel('<b>Nutrient tank</b>',()=>V(-6.9,2.25,-4.6),()=>S.step===1&&['ds18','ph','level'].includes(DOCK()),'');
+addLabel('<b>Laptop</b><span>dashboard + AI agents</span>',()=>LAP.clone().add(V(0,.7,0)),()=>S.step===2,'');
+addLabel('<b>Farm laptop</b><span>raw data in · AI agents run here</span>',()=>LAP.clone().add(V(1.25,-.1,.3)),()=>S.step===4&&!S.trace,'');
+/* ================= simulation ================= */
+const sim={t:Date.parse('2026-07-14T10:00:00+03:00'),tOut:41.5,tIn:33.6,rh:58,padEff:.72,waterT:25.4,ph:6.1,ec:1.82,level:71,light:52300,
+  fans:true,padPump:true,nutPump:false,chiller:false,blocked:false,heat:0,kWh:0,coolL:0,irrL:0,ticks:0,hist:[],rows:[],sd:0,
+  ranges:{temp_air:[24,30],temp_water:[22,24],level:[15,100],pump_seconds:120},ver:13};
+function padOut(){return sim.tOut-sim.padEff*(sim.tOut-24)*0.82;}
+function ts(){const d=new Date(sim.t+3*3600e3);return d.toISOString().slice(0,19)+'+03:00';}
+function fmt(v){return (Math.abs(v)>=1000?Math.round(v):Math.round(v*10)/10).toString();}
+function readingOf(p){const k=p.kind;switch(p.id){
+ case'sht_in':return [['temp_air',sim.tIn,'C'],['humidity',sim.rh,'%']];
+ case'sht_pad':return [['temp_pad',padOut(),'C']];
+ case'light':return [['light',sim.light,'lux']];
+ case'pzem':return [['power',powerW(),'W']];
+ case'ds18':return [['temp_water',sim.waterT,'C']];
+ case'ph':return [['ph',sim.ph,'pH']];
+ case'ec':return [['ec',sim.ec,'mS/cm']];
+ case'level':return [['level',sim.level,'%']];
+ case'flow_cool':return [['flow_cool',sim.padPump?14+Math.random():0,'L/min']];
+ case'flow_irr':return [['flow_irr',sim.nutPump?6.5+Math.random()*.6:0,'L/min']];}return [];}
+const DEV={sht_in:'sht31_in',sht_pad:'sht31_pad',light:'bh1750',pzem:'pzem',ds18:'ds18b20',ph:'ph',ec:'ec',level:'level',flow_cool:'flow_cool',flow_irr:'flow_irr'};
+function powerW(){return (sim.fans?2*1100:0)+(sim.padPump?370:0)+(sim.nutPump?250:0)+(sim.chiller?500:0)+25;}
+function logRow(line,cls){sim.rows.push({line,cls});if(sim.rows.length>60)sim.rows.shift();if(S.step===2)renderTerm();}
+function action(dev,kind,on){const line=`F1,A1,${dev},action,${kind},${on},,${ts()}`;logRow((S.online?'':'SD ▸ ')+line,'a');if(!S.online)sim.sd++;}
+function setAct(key,dev,kind,v){if(sim[key]!==v){sim[key]=v;action(dev,kind,v?'activated':'deactivated');}}
+let rr=0;const SENS=PARTS.filter(p=>p.sensor);
+function tick(){
+  sim.t+=10000;sim.ticks++;
+  const hour=((sim.t/3600e3)+3)%24;
+  sim.tOut=41.5+3*Math.sin((hour-9)/12*Math.PI)+(sim.heat>0?4.5:0)+(Math.random()-.5)*.3;if(sim.heat>0)sim.heat--;
+  const cool=sim.fans?sim.padEff*(sim.tOut-24)*0.82:2;
+  const target=sim.tOut-cool+1.2;sim.tIn+=(target-sim.tIn)*.25+(Math.random()-.5)*.12;
+  sim.rh=Math.max(30,Math.min(85,(sim.padPump?62:38)-(sim.tIn-30)*1.2+(Math.random()-.5)));
+  sim.waterT+=((sim.chiller?23.2:26.5)-sim.waterT)*.08;
+  sim.ph+=(6.1-sim.ph)*.1+(Math.random()-.5)*.02;sim.ec+=(1.82-sim.ec)*.1+(Math.random()-.5)*.01;
+  sim.light=52000+3000*Math.sin(sim.ticks/9)+(Math.random()-.5)*600;
+  if(sim.nutPump)sim.level-=.15;
+  // ESP32 rules (local, work offline)
+  const r=sim.ranges;
+  setAct('fans','relay2','fan',sim.tIn>r.temp_air[1]-0.5||(sim.fans&&sim.tIn>r.temp_air[1]-2));
+  setAct('padPump','relay3','pad_pump',sim.fans);
+  setAct('chiller','relay4','root_chiller',sim.waterT>r.temp_water[1]||(sim.chiller&&sim.waterT>r.temp_water[0]+.6));
+  const wantPump=(sim.ticks%6)<2;
+  if(sim.level<r.level[0]){if(!sim.blocked){sim.blocked=true;logRow((S.online?'':'SD ▸ ')+`F1,A1,relay1,action,pump,blocked,,${ts()}`,'a');}setAct('nutPump','relay1','pump',false);}
+  else{if(sim.blocked){sim.blocked=false;}setAct('nutPump','relay1','pump',wantPump);}
+  // counters
+  const kw=powerW()/1000;sim.kWh+=kw*10/3600;sim.coolL+=(sim.padPump?150:0)*10/3600;sim.irrL+=(sim.nutPump?6.8*60:0)*10/3600*.05;
+  // readings: 3 sensors per tick
+  for(let k=0;k<3;k++){const p=SENS[rr++%SENS.length];readingOf(p).forEach(([kind,val,unit])=>{
+    const line=`F1,S1,${DEV[p.id]},reading,${kind},${fmt(val)},${unit},${ts()}`;logRow((S.online?'':'SD ▸ ')+line,S.online?'':'sd');if(!S.online)sim.sd++;});
+    if(S.step===2){spawnPulse(p.path,1000);if(S.online)spawnPulse(upPath,900,0x9AD9AE);}}
+  sim.hist.push({tIn:sim.tIn,tOut:sim.tOut,tPad:padOut()});if(sim.hist.length>70)sim.hist.shift();
+  if(S.step===3)renderDash();
+}
+/* kg harvested per simulated day (assumption) */
+const KG_DAY=120,TARIFF_E=.10,TARIFF_W=.005;
+function perKg(){const days=Math.max(sim.ticks*10/86400,1e-6);const kg=KG_DAY*days;return{e:sim.kWh/kg,w:sim.coolL/kg,i:sim.irrL/kg,q:(sim.kWh*TARIFF_E+(sim.coolL+sim.irrL)*TARIFF_W)/kg};}
+/* ================= panels ================= */
+const panel=document.getElementById('panel');
+function h(s){return s;}
+function stepHead(i){return `<div class="k">${STEPS[i][1]}</div><h3>${STEPS[i][2]}</h3><p class="lede">${STEPS[i][3]}</p>`;}
+function partCard(p){return `<div class="card pc"><div class="pv" id="pvHost"><span>Drag to turn</span></div><div class="desc"><h4>${p.name}</h4><div class="m">${p.model}</div><dl class="kv"><dt>Measures</dt><dd>${p.meas}</dd><dt>Goes</dt><dd>${p.where}</dd><dt>Why</dt><dd>${p.why}</dd><dt>Price</dt><dd>${p.price}</dd></dl></div></div>`;}
+function renderPanel(){
+  const i=S.step;let x=stepHead(i);
+  if(i===0){
+    if(!S.kitOpen)x+=`<div class="card"><h4>What’s inside</h4><div class="m">10 sensors, one ESP32 controller, a relay board and a power supply. Press <b>Open the kit</b> or click the box.</div></div>`;
+    else x+=(S.sel?partCard(S.sel):`<div class="card"><div class="m">Click any part in the scene (or below) to see what it measures, where it goes and roughly what it costs.</div></div>`);
+    if(S.kitOpen){x+='<h5>All parts</h5><div class="slist">'+PARTS.map(p=>`<button class="sitem${S.sel===p?' sel':''}" data-part="${p.id}"><i class="dot" style="background:${p.col}"></i><div><b>${p.name}</b><small>${p.price}</small></div></button>`).join('')+'</div>';
+      x+='<p class="note">Prices: retail single-unit, approximate (vendor pages, 2026). “To confirm” parts are not priced yet. Climate sensors alone ≈ QAR 85–135; with pH and EC ≈ QAR 1,000.</p>';}
+  }else if(i===1){
+    x+='<button class="docgo" data-docgo="1">▶ Meet the sensors<span>Why each one matters for the farm, one by one</span></button>';
+    x+='<h5>Click a sensor to see its job</h5><div class="slist">'+PARTS.filter(p=>p.sensor).map(p=>`<button class="sitem${S.sel===p?' sel':''}" data-part="${p.id}"><i class="dot" style="background:${p.col}"></i><div><b>${p.name}</b><small>${p.meas}</small></div></button>`).join('')+'</div>';
+    if(S.sel)x+='<h5>Selected</h5>'+partCard(S.sel);
+    x+='<div class="card" style="margin-top:10px"><h4>Retrofit, not rebuild</h4><div class="m">The box’s relays are wired alongside the farm’s existing switches. If the kit ever fails, the greenhouse falls back to its old controls (our design idea, to be built in Round 2).</div></div>';
+  }else if(i===2){
+    x+=`<label class="sw"><input type="checkbox" id="net" ${S.online?'checked':''}> Internet connected</label>`;
+    x+='<h5>What the ESP32 sends (CSV, one line per reading)</h5><div class="term" id="term"></div>';
+    x+='<h5>Try it</h5><div class="btns"><button class="btn" data-act="heat">Heat spike outside</button><button class="btn" data-act="clog">Clog pad 2</button><button class="btn" data-act="drain">Drain the tank</button><button class="btn" data-act="fix">Reset farm</button></div>';
+    x+='<p class="note">Format from the Hydro Monitor repo’s MASTER_API (field, module, device, type, kind, value, unit, time), extended with the kit’s new sensors. Offline, rows are saved to the SD card and sent when the internet is back.</p>';
+  }else if(i===3){
+    x+='<div class="card"><h4>How the per-kilo numbers are worked out</h4><div class="m">Energy = power × time on (from the energy meter).<br>Cooling water = pad pump time × 150 L/h evaporated (assumed).<br>Per kilo = divided by an assumed 120 kg harvested per day.<br>Cost = 0.10 QAR/kWh and 0.005 QAR/L (assumed).</div></div>';
+    x+='<div class="card"><h4>Why these numbers matter</h4><div class="m">Cooling design can change energy per kilo about 8× (1 vs 8 kWh per kg of tomato, Riyadh study, 2022). Farms can’t see this today: Co-Farmer shows it for every greenhouse.</div></div>';
+    x+='<div class="btns"><button class="btn" data-act="heat">Heat spike outside</button><button class="btn" data-act="clog">Clog pad 2</button><button class="btn" data-act="fix">Reset farm</button></div><p class="note">All values are simulated, not field results.</p>';
+  }else if(i===4){
+    x+='<button class="docgo" data-trace="1">▶ Trace a decision<span>From the Farm Director’s plan back to the ESP32’s raw data</span></button>';
+    x+='<h5>Every 6 hours, each agent reads its part of the raw data</h5>'+AGENTS.map(a=>`<div class="agent${a.dir?' dir':''}${S.selAgent===a?' sel':''}" data-agent="${a.id}"><h4><i></i>${a.name}</h4><p><b>Reads:</b> ${a.src}</p><p>${a.does}</p><div class="out">${a.out}</div></div>`).join('');
+    x+='<p class="note">Agents from the Hydro Monitor repo (CrewAI). Sample outputs are illustrative. Agents only advise: they never switch equipment.</p>';
+  }else if(i===5){
+    x+='<h5>Rules in the code check (from checker.py)</h5><ul class="rules"><li><b>Hard limits:</b> every range is clamped inside the farm’s limits (e.g. a pump run of at most 300 s).</li><li><b>Max change per plan:</b> air temperature at most 4 °C, pump run at most 50%. One bad answer can’t swing the farm.</li><li><b>Rejected:</b> a range widened to the full limits (it would switch the check off), or one that makes no sense. The range in force stays.</li><li><b>Hardware:</b> every relay switches itself off after a maximum run time; everything turns off if the ESP32 goes silent.</li><li><b>Farmer approval</b> before a new plan is used, and the old switches still work.</li></ul>';
+    x+='<h5>Send a plan through the check</h5><div class="btns"><button class="btn green" data-act="safe">Safe plan</button><button class="btn red" data-act="pump">Pump 900 s</button><button class="btn red" data-act="jump">Air 30 → 22 °C</button><button class="btn red" data-act="wide">Switch the check off</button></div><div class="log" id="glog">'+glog.map(e=>e.html).join('')+'</div>';
+  }else if(i===6){
+    x+='<div class="card"><h4>From plan to phone</h4><div class="m">The Farm Director’s plan becomes a short message. The Translator agent writes it in simple Arabic. Nothing changes until the farmer taps <b>Approve</b>.</div></div><div class="btns"><button class="btn" data-act="lang">Switch to '+(S.lang==='en'?'العربية':'English')+'</button></div><p class="note">Use the EN / عربي switch at the top too.</p>';
+  }else if(i===7){
+    x+='<div class="card"><h4>The Round 2 test</h4><div class="m">Two identical structures, each with an energy meter and a flow meter. Week 1: measure both as the farm runs them. Weeks 2–5: B runs Co-Farmer. Then compare energy, water and cost per kilo, and the hours the crop stays in range.</div></div><div class="card"><h4>Also in the test</h4><div class="m">48 hours offline · an unsafe AI command · a pump failure · 10 farmer interviews.</div></div><p class="note">The counters are an illustration of what we will measure. They are not results.</p>';
+  }
+  panel.innerHTML=x;
+  if(S.sel&&document.getElementById('pvHost'))pvShow(S.sel);
+  if(i===2)renderTerm();
+}
+panel.addEventListener('click',e=>{if(e.target.closest('[data-docgo]')){docShow(0,DOC);return;}if(e.target.closest('[data-trace]')){docShow(0,TRACE);return;}const pb=e.target.closest('[data-part]');if(pb){selectPart(PARTS.find(p=>p.id===pb.dataset.part));return;}
+  const ab=e.target.closest('[data-agent]');if(ab){selectAgent(AGENTS.find(a=>a.id===ab.dataset.agent));return;}
+  const b=e.target.closest('[data-act]');if(b)doAct(b.dataset.act);});
+panel.addEventListener('change',e=>{if(e.target.id==='net'){setOnline(e.target.checked);}});
+function renderTerm(){const t=document.getElementById('term');if(!t)return;const rows=sim.rows.slice(-13);t.innerHTML='<span class="hd">field_id,module_id,device_id,type,kind,value,unit,timestamp</span>\n'+rows.map(r=>`<span class="${r.cls||''}">${r.line}</span>`).join('\n');}
+function setOnline(on){S.online=on;document.getElementById('offline').style.display=on?'none':'block';
+  if(on&&sim.sd){logRow(`— back online: sent ${sim.sd} saved rows from the SD card —`,'hd');sim.sd=0;}
+  upPath.tube.material.color.setHex(on?0x9AD9AE:0x55625D).convertSRGBToLinear();upPath.tube.material.opacity=on?.45:.25;}
+function doAct(a){
+  if(a==='heat'){sim.heat=24;logRow('— heat spike: outside air +4.5 °C —','hd');}
+  if(a==='clog'){sim.padEff=.3;pad2Mat.color.setHex(0x6b7a52).convertSRGBToLinear();logRow('— pad 2 clogged: less cooling —','hd');}
+  if(a==='drain'){sim.level=13;logRow('— tank drained to 13 % —','hd');}
+  if(a==='fix'){sim.padEff=.72;sim.level=71;sim.heat=0;pad2Mat.color.setHex(0xffffff);logRow('— farm reset —','hd');}
+  if(a==='lang'){setLang(S.lang==='en'?'ar':'en');}
+  if(['safe','pump','jump','wide'].includes(a))sendPlan(a);
+}
+/* ================= guardrail demo ================= */
+const glog=[];let gateFlash={t:-9,c:0},demos=[];
+function sendPlan(kind){
+  const R={
+   safe:{ok:'pass',t:'Plan v14 · passed',p:'"temp_air": [24, 29], "pump_seconds": 140',r:'All inside the limits. Released to the ESP32.'},
+   pump:{ok:'fix',t:'Pump 900 s · clamped',p:'"pump_seconds": 900',r:'900 s is above the 300 s hard limit → 300 s. Still more than +50% of 120 s in one plan → 180 s.'},
+   jump:{ok:'fix',t:'Air 30 → 22 °C · limited',p:'"temp_air": [18, 22]',r:'Too big a change for one plan (at most 4 °C) → moved to [20, 26]. The plan can get there over later versions.'},
+   wide:{ok:'rej',t:'Switch the check off · rejected',p:'"temp_air": [15, 32]',r:'Widened to the full hard limits, which would switch the check off. Kept the range in force: [24, 30].'}
+  }[kind];
+  glog.unshift({html:`<div class="e ${R.ok}"><b>${R.t}</b><code>${R.p}</code><br>${R.r}</div>`});if(glog.length>4)glog.pop();
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),new THREE.MeshBasicMaterial({color:LIN(R.ok==='pass'?0x6BBF8A:R.ok==='fix'?0xEBAA3C:0xE5574B),transparent:true}));scene.add(m);
+  demos.push({m,t0:performance.now(),ok:R.ok,flashed:false});renderPanel();
+}
+/* ================= overlays ================= */
+const dash=document.getElementById('dash'),phone=document.getElementById('phone'),avb=document.getElementById('avb'),dim=document.getElementById('dim');
+function spark(key,col){const hs=sim.hist;if(hs.length<2)return'';const lo=22,hi=48;const pts=hs.map((d,i)=>`${(i/(hs.length-1)*300).toFixed(1)},${(70-(d[key]-lo)/(hi-lo)*70).toFixed(1)}`).join(' ');return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;}
+function renderDash(){
+  const k=perKg(),pd=padOut(),gap=sim.tOut-pd;
+  const padTag=gap>8?'<span class="tag ok">Good</span>':gap>4?'<span class="tag warn">Check</span>':'<span class="tag bad">Clogged?</span>';
+  const rel=(on,l)=>`<div class="row"><span>${l}</span><span class="tag ${on?'ok':'offt'}">${on?'ON':'OFF'}</span></div>`;
+  const ar=S.lang==='ar';
+  dash.innerHTML=`<div class="win"><i></i><i></i><i></i><b>Co-Farmer · Greenhouse 1 · Al Khor · Lettuce (hydroponic)</b><span class="sim">SIMULATED</span></div>
+  <div class="dgrid">
+   <div class="kpi"><div class="l">Energy per kilo</div><div class="v">${k.e.toFixed(2)}</div><div class="s">kWh / kg</div></div>
+   <div class="kpi"><div class="l">Cooling water per kilo</div><div class="v">${k.w.toFixed(1)}</div><div class="s">litres / kg</div></div>
+   <div class="kpi"><div class="l">Plant water per kilo</div><div class="v">${k.i.toFixed(1)}</div><div class="s">litres / kg</div></div>
+   <div class="kpi"><div class="l">Cost per kilo</div><div class="v">${k.q.toFixed(2)}</div><div class="s">QAR / kg (assumed tariffs)</div></div>
+  </div>
+  <div class="dcards">
+   <div class="dc"><h4>Air temperature (°C)</h4><svg viewBox="0 0 300 70" width="100%" height="88" preserveAspectRatio="none">${spark('tOut','#E5574B')}${spark('tPad','#EBAA3C')}${spark('tIn','#2F8F5B')}</svg>
+     <div class="legend"><span><i style="background:#E5574B"></i>Outside ${sim.tOut.toFixed(1)}</span><span><i style="background:#EBAA3C"></i>Pad outlet ${pd.toFixed(1)}</span><span><i style="background:#2F8F5B"></i>Inside ${sim.tIn.toFixed(1)}</span></div></div>
+   <div class="dc"><h4>Nutrient tank</h4>
+     <div class="row"><span>Root water</span><span>${sim.waterT.toFixed(1)} °C <span class="tag ${sim.waterT>24.3?'warn':'ok'}">${sim.waterT>24.3?'Warm':'OK'}</span></span></div>
+     <div class="row"><span>pH</span><span>${sim.ph.toFixed(2)} <span class="tag ok">OK</span></span></div>
+     <div class="row"><span>EC</span><span>${sim.ec.toFixed(2)} mS/cm <span class="tag ok">OK</span></span></div>
+     <div class="row"><span>Level</span><span>${Math.round(sim.level)} % <span class="tag ${sim.level<15?'bad':'ok'}">${sim.level<15?'Pump blocked':'OK'}</span></span></div></div>
+   <div class="dc"><h4>Cooling and pumps</h4>
+     <div class="row"><span>Pad health (outlet vs outside)</span>${padTag}</div>
+     ${rel(sim.fans,'Exhaust fans')}${rel(sim.padPump,'Pad pump')}${rel(sim.nutPump,'Nutrient pump')}${rel(sim.chiller,'Root chiller')}</div>
+  </div>
+  <div class="dfoot">Per-kilo values use assumed harvest (120 kg/day) and tariffs. Real numbers come from the Round 2 pilot.</div>`;
+}
+const MSGS={
+ en:{dir:'ltr',name:'Co-Farmer',sub:'Greenhouse 1 · Al Khor',m:[
+  {t:'Heatwave on Thursday · 46 °C',b:'Start pre-cooling at 5:00 am, and cool the root water only during the day.',hot:true},
+  {t:'Cooling pad 2 needs cleaning',b:'Air from pad 2 is only 2 °C cooler than outside. Check it for clogging or algae.'},
+  {t:'Nutrient tank at 18%',b:'Refill today. The pump stops by itself below 15% so it never runs dry.'}],ap:'Approve',nn:'Not now',done:'✓ Approved. The new plan goes to the ESP32.'},
+ ar:{dir:'rtl',name:'كو-فارمر',sub:'البيت المحمي 1 · الخور',m:[
+  {t:'موجة حر يوم الخميس · 46°م',b:'ابدأ التبريد المسبق الساعة 5:00 صباحًا، وبرّد ماء الجذور خلال النهار فقط.',hot:true},
+  {t:'لوح التبريد رقم 2 يحتاج إلى تنظيف',b:'الهواء الخارج من اللوح 2 أبرد من الخارج بدرجتين فقط. افحصه بحثًا عن انسداد أو طحالب.'},
+  {t:'خزان المحلول المغذي عند 18%',b:'أعد تعبئته اليوم. تتوقف المضخة تلقائيًا تحت 15% حتى لا تعمل وهي فارغة.'}],ap:'موافقة',nn:'ليس الآن',done:'✓ تمت الموافقة. تُرسل الخطة الجديدة إلى وحدة التحكم.'}};
+const approved={};
+function renderPhone(){const L=MSGS[S.lang];
+  phone.innerHTML=`<div class="scr" dir="${L.dir}"><div class="pbar"><span>9:41</span><span>●●● ▮</span></div><div class="phead"><div class="av">C</div><div><b>${L.name}</b><small>${L.sub}</small></div></div><div class="msgs">`+
+  L.m.map((m,i)=>`<div class="msg${m.hot?' hot':''}"><div class="t">${m.t}</div>${m.b}${approved[i]?`<div class="done">${L.done}</div>`:`<div class="acts"><button class="ap" data-ap="${i}">${L.ap}</button><button class="nn" data-nn="${i}">${L.nn}</button></div>`}</div>`).join('')+`</div></div>`;}
+phone.addEventListener('click',e=>{const a=e.target.closest('[data-ap]');if(a){approved[a.dataset.ap]=1;renderPhone();}const n=e.target.closest('[data-nn]');if(n){e.target.closest('.msg').style.opacity=.45;}});
+function setLang(l){S.lang=l;document.getElementById('lEn').setAttribute('aria-pressed',l==='en');document.getElementById('lAr').setAttribute('aria-pressed',l==='ar');renderPhone();if(S.step===6)renderPanel();}
+document.getElementById('lEn').onclick=()=>setLang('en');document.getElementById('lAr').onclick=()=>setLang('ar');
+/* A vs B (illustrative) */
+const AVB={a:{e:.78,w:34,q:.25,h:71},b:{e:.61,w:27,q:.20,h:89}};let avbK=0,avbT0=0;
+function renderAvb(){const k=avbK,f=(v,d)=>(v*k).toFixed(d);
+  avb.innerHTML=`<h3>Greenhouse A vs Greenhouse B</h3><div class="sub">Same structure, same crop, same week. A runs as the farm runs it today; B runs Co-Farmer.</div>
+  <div class="cols"><div class="colx a"><h4>A · as today</h4><small>Thermostat and timers</small>
+   <div class="mx"><span>Energy per kilo</span><b>${f(AVB.a.e,2)} kWh</b></div><div class="mx"><span>Cooling water per kilo</span><b>${f(AVB.a.w,0)} L</b></div><div class="mx"><span>Cost per kilo</span><b>${f(AVB.a.q,2)} QAR</b></div><div class="mx"><span>Hours crop in range</span><b>${f(AVB.a.h,0)}%</b></div></div>
+  <div class="colx b"><h4>B · with Co-Farmer</h4><small>Forecast pre-cooling, root cooling, fault alerts</small>
+   <div class="mx"><span>Energy per kilo</span><b>${f(AVB.b.e,2)} kWh</b></div><div class="mx"><span>Cooling water per kilo</span><b>${f(AVB.b.w,0)} L</b></div><div class="mx"><span>Cost per kilo</span><b>${f(AVB.b.q,2)} QAR</b></div><div class="mx"><span>Hours crop in range</span><b>${f(AVB.b.h,0)}%</b></div></div></div>
+  <div class="avbar"><button data-avb="1">${k>=1?'↺ Run again':'▶ Run 7 simulated days'}</button><div class="prog"><i style="width:${(k*100).toFixed(0)}%"></i></div><span style="font-size:12px;color:#5C6B64">Day ${Math.round(k*7)} / 7</span></div>
+  <div class="illus">Illustration only: these numbers are made up to show what Round 2 will measure. They are not results.</div>`;}
+avb.addEventListener('click',e=>{if(e.target.closest('[data-avb]'))runAvb();});
+function runAvb(){avbK=0;avbT0=performance.now();S.avbRun=true;}
+/* ================= steps ================= */
+const stepsEl=document.getElementById('steps'),stepBtns=[];
+STEPS.forEach((s,i)=>{const b=document.createElement('button');b.className='st';b.innerHTML=`<b>${i+1}</b>${s[0]}`;b.onclick=()=>{stopTour();go(i);};stepsEl.appendChild(b);stepBtns.push(b);});
+const PRESET=[
+ {p:V(0,2.75,9.4),t:V(0,1.95,0)},
+ {p:V(15,10.5,17),t:V(0,1.4,0)},
+ {p:V(17,9,16),t:V(2.5,1.6,1)},
+ {p:V(15,10.5,17),t:V(0,1.4,0)},
+ {p:V(12.2,3.6,10.4),t:V(12.4,2.7,.6)},
+ {p:V(15.5,5.2,13.5),t:V(10,2.3,2.2)},
+ {p:V(-15,7.5,14),t:V(0,1.6,0)},
+ {p:V(15,10.5,17),t:V(0,1.4,0)}
+];
+const cam={tgt:V(0,1.9,0),r:10,th:0,ph:1.3},goal={tgt:V(0,1.9,0),r:10,th:0,ph:1.3};
+function setGoal(p,t){const d=p.clone().sub(t);goal.tgt.copy(t);goal.r=d.length();goal.th=Math.atan2(d.x,d.z);goal.ph=Math.acos(d.y/goal.r);}
+setGoal(PRESET[0].p,PRESET[0].t);cam.tgt.copy(goal.tgt);cam.r=goal.r;cam.th=goal.th;cam.ph=goal.ph;
+function go(i){
+  docHide();
+  const prev=S.step;S.step=i;S.selAgent=null;
+  if(i!==0&&i!==1)S.sel=null;
+  stepBtns.forEach((b,k)=>b.setAttribute('aria-current',k===i));
+  document.getElementById('capK').textContent=STEPS[i][1];document.getElementById('capT').textContent=STEPS[i][2];document.getElementById('capP').textContent=STEPS[i][3];
+  setGoal(PRESET[i].p,PRESET[i].t);
+  if(i===3){goal.tgt.copy(SCREEN);goal.r=5;goal.th=cam.th+(((0-cam.th)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);goal.ph=1.2;setTimeout(()=>{if(S.step===3){goal.r=1.15;goal.ph=1.29;}},700);setTimeout(()=>{if(S.step===3){renderDash();dash.classList.add('on');}},1900);}
+  document.getElementById('openBtn').style.display=(i===0&&!S.kitOpen)?'block':'none';
+  if(i===0){showGH(false);if(S.kitOpen){layout('exploded');setLid(1.35,700);}else{layout('box');setLid(0,500);}}
+  else{showGH(true);if(PARTS[0].cur!=='installed'){if(!S.kitOpen){S.kitOpen=true;setLid(1.35,500);}layout('installed');}}
+  ai.visible=(i===4||i===5);
+  paths.forEach(o=>{o.g.visible=(o.kind==='sensor'&&i===2)||(o.kind==='up'&&(i===2||i===4))||(o.kind==='ai'&&i===4)||(o.kind==='gate'&&i===5);});
+  dash.classList.remove('on');phone.classList.toggle('on',i===6);avb.classList.toggle('on',i===7);dim.classList.toggle('on',i===7);
+  updCap();
+  document.getElementById('offline').style.display=(!S.online&&i>=1)?'block':'none';
+  if(i===3)renderDash();if(i===6)renderPhone();if(i===7){if(avbK===0&&!S.avbRun)runAvb();renderAvb();}
+  renderPanel();
+}
+function updCap(){const ov=S.step===3||S.step===7||S.doc>=0;document.getElementById('caption').style.display=(ov||S.capHidden)?'none':'block';document.getElementById('capShow').style.display=(!ov&&S.capHidden)?'block':'none';}
+document.getElementById('capX').onclick=()=>{S.capHidden=true;updCap();};
+document.getElementById('capShow').onclick=()=>{S.capHidden=false;updCap();};
+function openKit(){if(S.kitOpen)return;S.kitOpen=true;setLid(1.35,700);layout('exploded');document.getElementById('openBtn').style.display='none';renderPanel();}
+document.getElementById('openBtn').onclick=openKit;
+function selectPart(p){if(S.step>1)return;S.sel=(S.sel===p?null:p);if(S.sel)panel.scrollTop=0;if(S.step===1&&S.sel&&S.sel.sensor){goal.tgt.copy(S.sel.inst);goal.r=8;}else if(S.step===1){setGoal(PRESET[1].p,PRESET[1].t);}renderPanel();}
+function selectAgent(a){S.selAgent=a;renderPanel();if(a&&(S.step===4||S.step===5))d_focusCam(a.pos,a.dir?3.6:2.6,0,1.48);const el=panel.querySelector(`[data-agent="${a.id}"]`);if(el)el.scrollIntoView({block:'nearest',behavior:'smooth'});}
+document.getElementById('prev').onclick=()=>{stopTour();go(Math.max(0,S.step-1));};
+document.getElementById('next').onclick=()=>{stopTour();go(Math.min(STEPS.length-1,S.step+1));};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'){stopTour();go(Math.min(STEPS.length-1,S.step+1));}if(e.key==='ArrowLeft'){stopTour();go(Math.max(0,S.step-1));}});
+/* auto tour */
+let tourT=[];const tourBtn=document.getElementById('tour');
+function stopTour(){tourT.forEach(clearTimeout);tourT=[];tourBtn.setAttribute('aria-pressed','false');tourBtn.textContent='▶ Auto tour';}
+function startTour(){stopTour();tourBtn.setAttribute('aria-pressed','true');tourBtn.textContent='■ Stop tour';
+  const plan=[[0,()=>go(0)],[1500,openKit],[4200,()=>selectPart(PARTS[11])],[8000,()=>go(1)],[11000,()=>selectPart(PARTS[7])],[14500,()=>go(2)],[18500,()=>doAct('heat')],[21000,()=>{setOnline(false);renderPanel();}],[25000,()=>{setOnline(true);renderPanel();}],[27500,()=>go(3)],[30000,()=>doAct('clog')],[35000,()=>go(4)],[38000,()=>selectAgent(AGENTS[3])],[42000,()=>go(5)],[43500,()=>sendPlan('safe')],[46500,()=>sendPlan('pump')],[50500,()=>go(6)],[53500,()=>{approved[0]=1;renderPhone();}],[55500,()=>setLang('ar')],[70000,stopTour]];
+  plan.forEach(([t,f])=>tourT.push(setTimeout(f,t)));}
+tourBtn.onclick=()=>{if(tourT.length)stopTour();else{doAct('fix');setLang('en');for(const k in approved)delete approved[k];startTour();}};
+/* ================= interaction: orbit + pick ================= */
+let drag=null,moved=0;const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.overlay,.lbl,#caption'))return;drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey};moved=0;stage.classList.add('drag');try{stage.setPointerCapture(e.pointerId);}catch(_){}});
+stage.addEventListener('pointermove',e=>{if(!drag){hoverPick(e);return;}const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);if(drag.pan){panBy(dx,dy);}else{goal.th-=dx*.006;goal.ph=Math.min(1.5,Math.max(.25,goal.ph-dy*.004));}drag={x:e.clientX,y:e.clientY,pan:drag.pan};});
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+function clampT(){goal.tgt.x=Math.max(-40,Math.min(40,goal.tgt.x));goal.tgt.z=Math.max(-40,Math.min(40,goal.tgt.z));goal.tgt.y=Math.max(.2,Math.min(14,goal.tgt.y));}
+function panBy(dx,dy){const k=goal.r*.0016;const rt=V(Math.cos(cam.th),0,-Math.sin(cam.th));const up=V(-Math.sin(cam.th)*Math.cos(cam.ph),Math.sin(cam.ph),-Math.cos(cam.th)*Math.cos(cam.ph));goal.tgt.addScaledVector(rt,-dx*k).addScaledVector(up,dy*k);clampT();}
+const keys={};document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if('wasdqe'.includes(k)&&k.length===1)keys[k]=1;});document.addEventListener('keyup',e=>{delete keys[e.key.toLowerCase()];});
+function walk(){const sp=Math.max(.04,goal.r*.012);const fw=V(-Math.sin(cam.th),0,-Math.cos(cam.th)),rt=V(Math.cos(cam.th),0,-Math.sin(cam.th));if(keys.w)goal.tgt.addScaledVector(fw,sp);if(keys.s)goal.tgt.addScaledVector(fw,-sp);if(keys.d)goal.tgt.addScaledVector(rt,sp);if(keys.a)goal.tgt.addScaledVector(rt,-sp);if(keys.e)goal.tgt.y+=sp*.6;if(keys.q)goal.tgt.y-=sp*.6;if(Object.keys(keys).length)clampT();}
+stage.addEventListener('pointerup',e=>{stage.classList.remove('drag');if(!drag)return;const wasPan=drag.pan;drag=null;if(moved>6||wasPan||e.button===2)return;
+  const r=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);
+  if(S.step===0&&!S.kitOpen){if(ray.intersectObject(kit,true).length){openKit();}return;}
+  const objs=PARTS.map(p=>p.obj);const hit=ray.intersectObjects(objs,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.part)o=o.parent;if(o&&o.userData.part)selectPart(o.userData.part);}});
+stage.addEventListener('wheel',e=>{e.preventDefault();goal.r=Math.min(45,Math.max(1.2,goal.r*(1+Math.sign(e.deltaY)*.08)));},{passive:false});
+/* ================= hover + part viewer ================= */
+function hoverPick(e){if(!(S.step===0&&S.kitOpen)&&S.step!==1){if(S.hover){S.hover=null;stage.style.cursor='';}return;}
+  const r=renderer.domElement.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*2-1;mouse.y=-(e.clientY-r.top)/r.height*2+1;ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects(PARTS.filter(p=>S.step===0||p.sensor).map(p=>p.obj),true)[0];let p=null;if(hit){let o=hit.object;while(o&&!o.userData.part)o=o.parent;p=o&&o.userData.part;}
+  S.hover=p||null;stage.style.cursor=p?'pointer':'';}
+const PV={};
+function pvInit(){if(PV.r)return;const c=document.createElement('canvas');c.className='pvc';
+  const r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.0;
+  const sc=new THREE.Scene();if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(r);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;}
+  sc.add(new THREE.HemisphereLight(LIN(0xffffff),LIN(0x8aa090),.55));const dl=new THREE.DirectionalLight(LIN(0xfff3e0),1.5);dl.position.set(2,3,2.5);sc.add(dl);
+  const cam=new THREE.PerspectiveCamera(30,1,.01,50);cam.position.set(0,0,2.4);cam.lookAt(0,0,0);const g=new THREE.Group();sc.add(g);
+  Object.assign(PV,{r,c,sc,cam,g,obj:null,part:null,rotY:.6,rotX:.35,drag:null,t0:0,w:0,h:0});
+  c.addEventListener('pointerdown',e=>{PV.drag={x:e.clientX,y:e.clientY};try{c.setPointerCapture(e.pointerId);}catch(_){}});
+  c.addEventListener('pointermove',e=>{if(!PV.drag)return;PV.rotY+=(e.clientX-PV.drag.x)*.012;PV.rotX=Math.max(-1.3,Math.min(1.3,PV.rotX+(e.clientY-PV.drag.y)*.01));PV.drag={x:e.clientX,y:e.clientY};});
+  const up=()=>PV.drag=null;c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);}
+function pvShow(p){pvInit();if(PV.part!==p){if(PV.obj)PV.g.remove(PV.obj);const o=p.mk();const b=new THREE.Box3().setFromObject(o);const sz=b.getSize(new THREE.Vector3()),ct=b.getCenter(new THREE.Vector3());o.position.sub(ct);
+    const wrap=new THREE.Group();wrap.add(o);wrap.scale.setScalar(1/(Math.max(sz.x,sz.y,sz.z)||1));PV.g.add(wrap);PV.obj=wrap;PV.part=p;PV.rotY=.6;PV.rotX=.35;PV.t0=performance.now();PV.base=wrap.scale.x;}
+  const host=document.getElementById('pvHost');if(host)host.appendChild(PV.c);}
+function pvRender(now){if(!PV.r||!PV.c.isConnected||!PV.obj)return;const w=PV.c.parentNode.clientWidth,h=PV.c.parentNode.clientHeight;if(!w||!h)return;
+  if(w!==PV.w||h!==PV.h){PV.w=w;PV.h=h;PV.r.setSize(w,h,false);PV.cam.aspect=w/h;PV.cam.updateProjectionMatrix();}
+  if(!PV.drag)PV.rotY+=.008;PV.g.rotation.set(PV.rotX,PV.rotY,0);const k=Math.min(1,(now-PV.t0)/500),e=1-Math.pow(1-k,3);PV.obj.scale.setScalar(PV.base*(.55+.45*e));
+  PV.r.render(PV.sc,PV.cam);}
+/* ================= loop ================= */
+let W=1,H=1;function resize(){W=stage.clientWidth;H=stage.clientHeight;if(!W||!H)return;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);resize();
+const tmp=new THREE.Vector3();let lastTick=0;
+function loop(now){walk();
+  for(let i=tweens.length-1;i>=0;i--){const tw=tweens[i];const k=(now-tw.t0)/tw.dur;if(k<0)continue;tw.fn(Math.min(1,k));if(k>=1){tweens.splice(i,1);if(tw.done)tw.done();}}
+  if(now-lastTick>650){lastTick=now;if(S.step>=1)tick();}
+    const k=.06;cam.tgt.lerp(goal.tgt,k);cam.r+=(goal.r-cam.r)*k;cam.th+=(goal.th-cam.th)*k;cam.ph+=(goal.ph-cam.ph)*k;
+  camera.position.set(cam.tgt.x+cam.r*Math.sin(cam.ph)*Math.sin(cam.th),cam.tgt.y+cam.r*Math.cos(cam.ph),cam.tgt.z+cam.r*Math.sin(cam.ph)*Math.cos(cam.th));camera.lookAt(cam.tgt);
+  // parts idle spin when exploded
+  PARTS.forEach(p=>{if(p.cur==='exploded'){p.obj.rotation.y=Math.sin(now/1400+p.spin)*.5;p.obj.rotation.x=.25;}else if(p.cur==='installed'){if(p.bq)p.obj.quaternion.slerp(p.bq,.12);else p.obj.rotation.set(0,p.iry||0,0);}if(p.obj.userData.cab)p.obj.userData.cab.visible=p.cur!=='installed';
+    const sel=S.sel===p;p.obj.traverse(o=>{if(o.isMesh){if(sel){o.material=selMat(o);}else if(o.userData.base){o.material=o.userData.base;}}});});
+  PARTS.forEach(p=>{const tg=(S.hover===p||S.sel===p||(S.docParts&&S.docParts.includes(p)))?1:0;p.hov=(p.hov||0)+(tg-(p.hov||0))*.18;if(now>(p.busy||0)){if(p.cur==='exploded')p.obj.scale.setScalar(1.45*(1+.38*p.hov));else if(p.cur==='installed'&&!p.box)p.obj.scale.setScalar(p.is*(1+.3*p.hov));}p.lbl.el.classList.toggle('hov',S.hover===p);});
+  fans.forEach(f=>f.rotation.z+=sim.fans&&S.step>=1?.35:.0);
+  // pulses
+  paths.forEach(o=>{for(let i=o.pulses.length-1;i>=0;i--){const pl=o.pulses[i];const u=(now-pl.t0)/pl.dur;if(u<0)continue;if(u>=1||!o.g.visible){scene.remove(pl.m);pl.m.material.dispose();pl.m.children[0].material.dispose();o.pulses.splice(i,1);continue;}pl.m.position.copy(o.curve.getPointAt(u));}});
+  if(S.step===4&&!S.trace&&now-(S.busT||0)>2600){S.busT=now;spawnPulse(busPath,1900,0x9AD9AE);const bp=busPath.curve;AGENTS.forEach(a=>{if(a.dir)return;const ax=a.local.x;let u=busU0+(1-busU0)*((ax+3.3)/6.6);setTimeout(()=>{if(S.step===4)a.flash=performance.now();},1900*u+80);});setTimeout(()=>{if(S.step===4)dirA.flash=performance.now();},2150);}
+  // guardrail balls
+  for(let i=demos.length-1;i>=0;i--){const d=demos[i];const t=Math.max(0,(now-d.t0)/1000);const T1=1.6;
+    if(t<T1*(d.ok==='rej'?1:1)){const u=Math.min(t/T1,1)*gateU;d.m.position.copy(gatePath.curve.getPointAt(u));}
+    else{if(!d.flashed){d.flashed=true;gateFlash={t:now,c:d.ok==='pass'?0x2f9e5a:d.ok==='fix'?0xEBAA3C:0xE5574B};}
+      if(d.ok==='rej'){const k2=Math.min(1,(t-T1)/.6);d.m.material.opacity=1-k2;d.m.scale.setScalar(1-.5*k2);if(t>T1+.7){scene.remove(d.m);demos.splice(i,1);}}
+      else{const u=gateU+(1-gateU)*Math.min(1,(t-T1)/1.3);d.m.position.copy(gatePath.curve.getPointAt(u));if(t>T1+1.4){scene.remove(d.m);demos.splice(i,1);}}}}
+  const gf=(now-gateFlash.t)/1300;if(gf>=0&&gf<1){gateMat.color.setHex(0xffffff).lerp(new THREE.Color(gateFlash.c),.55*(1-gf));CHECK.flash=Math.max(CHECK.flash||0,now-400);}else gateMat.color.setHex(0xeeeeee);
+  // agent highlight
+  AGENTS.concat([CHECK]).forEach(a=>{const sel=S.selAgent===a;const f=Math.max(0,1-(now-(a.flash||-9e9))/700);a.obj.position.z=a.local.z+(sel?.14:0)+.12*f;a.obj.scale.setScalar(1+.05*f+(sel?.03:0));if(a!==CHECK)a.mat.color.setScalar(.93+.07*Math.max(f,sel?1:0));});
+  // A vs B counters
+  if(S.avbRun){avbK=Math.min(1,(now-avbT0)/6000);if(S.step===7)renderAvb();if(avbK>=1)S.avbRun=false;}
+  renderer.render(scene,camera);
+  // labels
+  { const cand=[];
+    LABELS.forEach(L=>{const on=L.show();if(!on){L.el.classList.add('off');return;}tmp.copy(L.getPos()).project(camera);if(tmp.z>1){L.el.classList.add('off');return;}
+      const p=L.part;let pri=L.pri==null?3:L.pri,pin=false;
+      if(p){const focus=S.hover===p||S.sel===p||(S.docParts&&S.docParts.includes(p));L.el.classList.toggle('sel',S.sel===p&&S.step===0);
+        if(S.step===1){pin=!focus;if(S.sel===p&&S.doc<0)return L.el.classList.add('off');}
+        pri=focus?0:pin?2:3;}
+      L.el.classList.toggle('pin',pin);L.el.style.left=((tmp.x*.5+.5)*W)+'px';L.el.style.top=((-tmp.y*.5+.5)*H)+'px';cand.push([pri,tmp.z,L]);});
+    cand.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const placed=[];const pt=document.getElementById('ptrL');
+    if(pt&&pt.style.opacity==='1')placed.push(pt.getBoundingClientRect());
+    cand.forEach(([pri,z,L])=>{const r=L.el.getBoundingClientRect(),m=3;const hit=placed.some(q=>r.left<q.right+m&&r.right>q.left-m&&r.top<q.bottom+m&&r.bottom>q.top-m);
+      if(hit&&pri>0)L.el.classList.add('off');else{L.el.classList.remove('off');L.el.style.opacity=1;placed.push(r);}});
+  }
+  pvRender(now);docDraw(now);
+  requestAnimationFrame(loop);
+}
+const selCache=new Map();
+function selMat(o){if(!o.userData.base)o.userData.base=o.material;const b=o.userData.base;let m=selCache.get(b);if(!m){const mk=x=>{const c=x.clone();if(c.emissive){c.emissive=LIN(0x8A1538);c.emissiveIntensity=.6;c.emissiveMap=null;}c.userData={sel:true};return c;};m=Array.isArray(b)?b.map(mk):mk(b);selCache.set(b,m);}return m;}
+/* ================= "Meet the sensors" documentary ================= */
+const d_PID=id=>PARTS.find(p=>p.id===id);
+const DOC=[
+ {k:'open',t:'Ten sensors, ten answers',m:'A greenhouse in Al Khor · June · 46 °C outside',p:'Today the farmer guesses: is the cooling working, is the water right, is the crop worth the electricity? Each sensor answers one of those questions.',cam:[V(-.5,1.6,0),17,.75,1.08],viz:'ask',parts:[]},
+ {k:'sht_in',t:'Air in · are the plants comfortable?',m:'SHT31 · hangs at leaf height inside a sun shield',p:'Lettuce starts to suffer above 30 °C. This sensor sees heat stress coming hours before the leaves show it.',cam:[V(0,2.55,0),3.6,.45,1.42],viz:'heat',parts:['sht_in']},
+ {k:'sht_pad',t:'Air at the pad · is the cooling working?',m:'SHT31 · just inside the cooling-pad wall',p:'Air leaving a healthy pad is far cooler than outside. If it creeps toward the outside temperature, the pad is clogged or dry and the fans are blowing hot air.',cam:[V(-7.45,2.2,.4),2.7,1.3,1.45],viz:'pad',parts:['sht_pad'],btn:[['clog','Clog the pad'],['fix','Clean it']]},
+ {k:'flow_cool',t:'Cooling water · the hidden bill',m:'Flow meter · on the pad’s water pipe',p:'In Gulf greenhouses, cooling can use 2.6–3.5× more water than the plants. Today nobody meters it.',src:'ICBA, UAE',cam:[V(-7.75,3.0,2.6),3.8,1.15,1.5],viz:'water',parts:['flow_cool']},
+ {k:'pzem',t:'Energy · what does each kilo cost?',m:'PZEM-004T · clamped on the cooling power cable',p:'The real question isn’t “is it cool?” but “how much electricity did each kilo cost?” Cooling designs can differ about 8× per kilo.',src:'Riyadh greenhouse study, 2022 (tomato)',cam:[V(7.45,1.3,3.6),4.6,-1.05,1.38],viz:'energy',parts:['pzem']},
+ {k:'light',t:'Light · growth, or heat?',m:'BH1750 · under the roof',p:'In Qatar, strong sun means growth and heat at once. This tells the farm when to pull the shade before the greenhouse turns into an oven.',cam:[V(.2,4.55,-1.2),3.4,.35,1.95],viz:'light',parts:['light']},
+ {k:'ds18',t:'Root water · cool the roots, not the room',m:'DS18B20 · in the nutrient tank',p:'Cool roots keep lettuce healthy even when the air is hot, and chilling one tank costs far less than chilling the whole greenhouse.',cam:[V(-6.9,1.45,-3.9),4.4,.85,1.25],viz:'root',parts:['ds18']},
+ {k:'ph',t:'pH and EC · the plants’ food',m:'pH + EC probes · in the nutrient tank',p:'If pH drifts, roots can’t take up nutrients even when they are there. EC shows whether the feed is too weak or too strong. Both go wrong silently.',cam:[V(-6.9,1.5,-3.9),4.2,.6,1.22],viz:'chem',parts:['ph','ec']},
+ {k:'level',t:'Tank level · never run dry',m:'Ultrasonic sensor · above the tank',p:'It stops the pump before it runs dry and burns out, and warns the farmer before the plants go thirsty.',cam:[V(-6.9,1.4,-3.9),4.6,1.05,1.15],viz:'level',parts:['level'],btn:[['drain','Drain the tank'],['fix','Refill']]},
+ {k:'flow_irr',t:'Plant water · every litre accounted for',m:'Flow meter · right after the nutrient pump',p:'Kept separate from the cooling water, so the farm finally knows where every litre goes.',cam:[V(-5.75,.95,-2.9),3.4,1.75,.82],viz:'split',parts:['flow_irr']},
+ {k:'esp32',t:'The brain · one box',m:'ESP32 + relays · beside the farm’s own switch panel',p:'Every wire ends here. It reads every sensor every few seconds, keeps the farm running with no internet, and switches the farm’s own fans and pumps.',cam:[KIT_INST_POS.clone().add(V(.05,1.1,-.45)),2.9,-2.35,1.2],sh:.34,viz:'brain',parts:['esp32','relay']},
+ {k:'close',t:'Three questions, answered',m:'Every few seconds, for every greenhouse',p:'Are my plants comfortable? Where is my water going? What does each kilo really cost? No small farm in Qatar can answer these today.',cam:[V(-.5,1.6,0),17,.75,1.08],viz:'answer',parts:[],all:true}
+];
+const ENV=AGENTS[0];
+const TRACE=[
+ {k:'t_dir',t:'Farm Director · plan v14',m:'Merges every agent’s report into one plan',p:'“Pre-cool from 05:00, keep root water at or below 24 °C, clean pad 2.” Why pre-cool? Let’s follow the evidence back to the farm.',cam:[dirA.pos,5.2,0,1.5],viz:'plan',parts:[],ag:dirA},
+ {k:'t_env',t:'Agri-Environment · the reason',m:'One of the seven advisors',p:'“Inside air will pass 32 °C by 10:00.” It based that on the weather forecast and on three sensors inside the greenhouse.',cam:[ENV.pos,3.6,.1,1.5],viz:'reads',parts:[],ag:ENV},
+ {k:'t_sens',t:'The evidence · Air in',m:'SHT31 · hanging among the plants',p:'Measured every few seconds. The air has been climbing all morning, and the forecast says Thursday hits 46 °C.',cam:[V(0,2.55,0),3.6,.45,1.42],viz:'heat',parts:['sht_in']},
+ {k:'t_raw',t:'The raw data · straight from the ESP32',m:'One CSV line per reading',p:'Every reading is saved on the ESP32 and sent to the laptop. These exact lines are what the agents read: no guesses, no made-up inputs.',cam:[KIT_INST_POS.clone().add(V(.05,1.1,-.45)),2.9,-2.35,1.2],sh:.34,viz:'csv',parts:['esp32','sht_in','sht_pad','light']},
+ {k:'t_chk',t:'Back down · through the code check',m:'checker.py · the farm’s hard limits',p:'Before the plan reaches the ESP32, the code check confirms every setting is inside the farm’s limits. Only then does it go back down to the box.',cam:[GATE,4.6,-.55,1.42],viz:'pass',parts:[],ag:CHECK,on:()=>sendPlan('safe')}
+];
+S.dlist=null;function DL(){return S.dlist||DOC;}
+const docEl=document.getElementById('doc'),docC=document.getElementById('docC'),dx=docC.getContext('2d');
+S.doc=-1;let docT0=0,docAuto=null,docPulse=0;
+function d_focusCam(t,r,th,ph,sh){t=t.clone();if(sh)t.add(V(Math.cos(th),0,-Math.sin(th)).multiplyScalar(r*sh));goal.tgt.copy(t);goal.r=r;goal.th=cam.th+(((th-cam.th)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);goal.ph=ph;}
+function docShow(k,list){
+  list=list||DL();const tr=list===TRACE;if(!tr&&S.step!==1)go(1);if(tr&&S.step!==4)go(4);S.dlist=list;S.trace=tr;
+  S.doc=Math.max(0,Math.min(list.length-1,k));const d=list[S.doc];S.selAgent=d.ag||null;if(d.ag)d.ag.flash=performance.now();if(d.on)setTimeout(d.on,1200);docT0=performance.now();S.sel=null;
+  S.docParts=d.parts.map(d_PID);
+  document.getElementById('docN').textContent=tr?'Trace a decision · '+(S.doc+1)+' of '+list.length:S.doc===0?'Meet the sensors':S.doc===list.length-1?'Together':(S.doc<=9?'Sensor '+(S.doc<=6?S.doc:S.doc===7?'7 & 8':S.doc+1)+' of 10':'The controller');
+  document.getElementById('docT').textContent=d.t;document.getElementById('docM').textContent=d.m;document.getElementById('docP').textContent=d.p;
+  document.getElementById('docS').textContent=d.src?'Source: '+d.src:'';
+  document.getElementById('docB').innerHTML=(d.btn||[]).map(([a,l])=>`<button class="btn" data-dact="${a}">${l}</button>`).join('');
+  document.getElementById('docDots').innerHTML=list.map((_,i)=>`<i class="${i===S.doc?'on':''}" data-doc="${i}"></i>`).join('');
+  document.getElementById('docPrev').disabled=S.doc===0;document.getElementById('docNext').textContent=S.doc===list.length-1?'Done':'Next ›';
+  docEl.classList.remove('in');void docEl.offsetWidth;docEl.classList.add('on','in');
+  brain(d.k==='esp32'||d.k==='t_raw');
+  d_focusCam(...d.cam,d.sh||(d.all||d.k==='open'?.12:d.cam[1]>4.5?.24:.17));
+  paths.forEach(o=>{if(o.kind==='sensor')o.g.visible=false;});
+  PARTS.forEach(p=>{if(p.path&&(d.all||S.docParts.includes(p)))p.path.g.visible=true;});
+  upPath.g.visible=d.k==='esp32'||d.all||d.k==='t_raw';if(tr){busPath.g.visible=d.k!=='t_chk';gatePath.g.visible=d.k==='t_chk'||d.k==='t_dir';}
+  document.getElementById('caption').style.display='none';renderPanel();
+}
+function brain(on){if(!!S.brain===on)return;S.brain=on;const e=d_PID('esp32'),r=d_PID('relay');if(on){setLid(1.35,600);const BP=KIT_INST_POS.clone().add(V(-.15,1.2,-.35));moveObj(e.obj,BP,2.1,900,100,.3);moveObj(r.obj,BP.clone().add(V(.7,-.62,.55)),.95,900,200,.2);const dir=V(Math.sin(-2.35),.55,Math.cos(-2.35)).normalize();const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),dir);e.bq=q;r.bq=q;}
+  else{moveObj(e.obj,e.inst,.05,700,0,.2);moveObj(r.obj,r.inst,.05,700,0,.2);e.bq=null;r.bq=null;if(S.step>=1)setLid(0,600,500);}}
+function docHide(){if(S.doc<0)return;brain(false);const wasTr=S.trace;S.doc=-1;S.docParts=[];S.trace=false;S.dlist=null;if(wasTr){S.selAgent=null;busPath.g.visible=S.step===4;gatePath.g.visible=S.step===5;}docEl.classList.remove('on','in');docStop();paths.forEach(o=>{if(o.kind==='sensor'||(o.kind==='up'&&S.step!==2&&S.step!==4))o.g.visible=false;});updCap();}
+function docStop(){if(docAuto){clearInterval(docAuto);docAuto=null;}document.getElementById('docPlay').textContent='▶ Auto';}
+document.getElementById('docX').onclick=()=>{docHide();renderPanel();setGoal(PRESET[S.step].p,PRESET[S.step].t);};
+document.getElementById('docPrev').onclick=()=>{docStop();docShow(S.doc-1);};
+document.getElementById('docNext').onclick=()=>{docStop();if(S.doc===DL().length-1){docHide();renderPanel();setGoal(PRESET[S.step].p,PRESET[S.step].t);}else docShow(S.doc+1);};
+document.getElementById('docPlay').onclick=()=>{if(docAuto){docStop();return;}document.getElementById('docPlay').textContent='❚❚ Pause';docAuto=setInterval(()=>{if(S.doc<0||S.doc>=DL().length-1){docStop();return;}docShow(S.doc+1);},9000);};
+docEl.addEventListener('click',e=>{const a=e.target.closest('[data-dact]');if(a)doAct(a.dataset.dact);const dd=e.target.closest('[data-doc]');if(dd){docStop();docShow(+dd.dataset.doc);}});
+/* ---- small live visuals ---- */
+const d_DC={tx:'#E8F1EC',dim:'#8FA89C',line:'rgba(255,255,255,.12)',g:'#6BBF8A',a:'#EBAA3C',r:'#E06A6A',b:'#5BAEDB'};
+function d_rr(x,y,w,h,r,f){dx.beginPath();dx.moveTo(x+r,y);dx.arcTo(x+w,y,x+w,y+h,r);dx.arcTo(x+w,y+h,x,y+h,r);dx.arcTo(x,y+h,x,y,r);dx.arcTo(x,y,x+w,y,r);dx.closePath();dx.fillStyle=f;dx.fill();}
+function d_txt(t,x,y,sz,c,w,al){dx.font=(w||400)+' '+sz+'px Inter,Arial';dx.fillStyle=c||d_DC.tx;dx.textAlign=al||'left';dx.fillText(t,x,y);}
+function d_scale(y,lo,hi,zones,val,unit,lab,stat,sc){const x0=24,x1=616,X=v=>x0+(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*(x1-x0);
+  d_txt(lab,x0,y-46,22,d_DC.dim,500);d_txt(val.toFixed(unit==='%'?0:1)+' '+unit,x1,y-42,34,d_DC.tx,700,'right');
+  d_rr(x0,y-14,x1-x0,22,11,'rgba(255,255,255,.08)');zones.forEach(([a,b,c])=>d_rr(X(a),y-14,X(b)-X(a),22,6,c));
+  const vx=X(val);dx.fillStyle='#fff';dx.beginPath();dx.moveTo(vx,y-20);dx.lineTo(vx-9,y-34);dx.lineTo(vx+9,y-34);dx.fill();dx.fillRect(vx-2,y-16,4,26);
+  (sc||[lo,hi]).forEach(v=>d_txt(v+'',X(v),y+34,18,d_DC.dim,400,'center'));if(stat)d_txt(stat[0],x0,y+66,22,stat[1],600);}
+function docDraw(now){if(S.doc<0)return;const d=DL()[S.doc],W=640,H=230,el=(now-docT0)/1000;dx.clearRect(0,0,W,H);
+  if(now-docPulse>520){docPulse=now;const ps=d.all?PARTS.filter(p=>p.sensor):S.docParts.filter(p=>p.path);if(ps.length){const p=ps[Math.floor(Math.random()*ps.length)];spawnPulse(p.path,1000);if(d.k==='esp32'||d.all||d.k==='t_raw')setTimeout(()=>{if(S.doc>=0)spawnPulse(upPath,900,0x9AD9AE);},950);}}
+  const v=d.viz;
+  if(v==='ask'||v==='answer'){const q=[['Plants comfortable?','Air '+sim.tIn.toFixed(1)+' °C · '+(sim.tIn<30?'comfortable':sim.tIn<35?'warm: act now':'heat stress')],['Where is the water going?','Cooling '+(sim.padPump?'≈ 3×':'0×')+' the plants'],['What does a kilo cost?',(powerW()/1000*24/120).toFixed(2)+' kWh per kg']];
+    q.forEach(([a,b],i)=>{const y=12+i*72,k=Math.min(1,Math.max(0,(el-.3-i*.35)*2.5));dx.globalAlpha=k;d_rr(16,y,608,62,14,'rgba(255,255,255,.07)');
+      const ok=v==='answer';dx.fillStyle=ok?d_DC.g:d_DC.a;dx.beginPath();dx.arc(50,y+31,17,0,7);dx.fill();d_txt(ok?'✓':'?',50,y+39,22,'#0E2A21',800,'center');
+      d_txt(a,80,y+(ok?27:39),24,d_DC.tx,600);if(ok)d_txt(b,80,y+52,20,d_DC.g,500);dx.globalAlpha=1;});}
+  if(v==='heat'){d_scale(120,20,40,[[20,30,'rgba(107,191,138,.55)'],[30,35,'rgba(235,170,60,.6)'],[35,40,'rgba(224,106,106,.65)']],sim.tIn,'°C','Air among the plants',sim.tIn<30?['Comfortable',d_DC.g]:sim.tIn<35?['Warm: stress begins above 30 °C',d_DC.a]:['Heat stress',d_DC.r],[20,25,30,35,40]);}
+  if(v==='pad'){const po=padOut(),bad=sim.padEff<.5;[['Outside',sim.tOut,d_DC.r],['Off the pad',po,bad?d_DC.a:d_DC.b]].forEach(([l,t,c],i)=>{const y=34+i*62,w=(t-15)/35*430;d_txt(l,24,y+26,22,d_DC.dim,500);d_rr(170,y,430,36,10,'rgba(255,255,255,.07)');d_rr(170,y,Math.max(20,w),36,10,c);d_txt(t.toFixed(1)+' °C',170+Math.max(20,w)-12,y+26,22,'#0E2A21',700,'right');});
+    d_txt(bad?'Pad clogged: only '+(sim.tOut-po).toFixed(1)+' °C of cooling':'Healthy: cools the air by '+(sim.tOut-po).toFixed(1)+' °C',24,200,24,bad?d_DC.a:d_DC.g,700);}
+  if(v==='water'||v==='split'){const t=Math.min(el,60)*60,cool=t/60*14.2*(sim.padPump?1:0),pl=t/60*4.7,tot=cool+pl||1;
+    [['Cooling pad',cool,d_DC.b],['Plants',pl,d_DC.g]].forEach(([l,L,c],i)=>{const y=30+i*64,w=L/Math.max(cool,pl,1)*400;d_txt(l,24,y+26,22,d_DC.dim,500);d_rr(190,y,400,36,10,'rgba(255,255,255,.07)');d_rr(190,y,Math.max(12,w),36,10,c);
+      dx.save();dx.beginPath();dx.rect(190,y,Math.max(12,w),36);dx.clip();dx.strokeStyle='rgba(255,255,255,.35)';dx.lineWidth=6;for(let x=-40;x<w+40;x+=34){const xx=190+x+((now/12)%34);dx.beginPath();dx.moveTo(xx,y+30);dx.lineTo(xx+14,y+6);dx.stroke();}dx.restore();
+      d_txt(Math.round(L)+' L',600,y+26,22,d_DC.tx,700,'right');});
+    d_txt(v==='water'?'Cooling uses '+(cool/Math.max(pl,1)).toFixed(1)+'× the water the plants drink':'Plants '+Math.round(pl/tot*100)+'% · cooling '+Math.round(cool/tot*100)+'% of every litre',24,205,23,v==='water'?d_DC.b:d_DC.g,700);
+    d_txt('last '+Math.round(t/60)+' min',616,205,18,d_DC.dim,400,'right');}
+  if(v==='energy'){const kg=powerW()/1000*24/120;d_scale(120,0,9,[[0,1.5,'rgba(107,191,138,.55)'],[1.5,5,'rgba(235,170,60,.5)'],[5,9,'rgba(224,106,106,.55)']],kg,'kWh/kg','Cooling energy per kilo harvested',['Efficient ≈ 1 · inefficient ≈ 8 kWh per kg (study range)',d_DC.dim],[0,1,4,8]);
+    d_txt((powerW()/1000).toFixed(2)+' kW drawn right now',24,212,20,d_DC.a,600);}
+  if(v==='light'){const lx=sim.light/1000;d_scale(120,0,100,[[0,45,'rgba(235,220,150,.35)'],[45,100,'rgba(235,170,60,.6)']],lx,'klux','Sunlight under the roof',lx>45?['Above 45 klux: pull the shade',d_DC.a]:['Below shade line',d_DC.g],[0,45,100]);}
+  if(v==='root'){const w=sim.waterT;d_scale(120,18,30,[[22,24,'rgba(107,191,138,.65)']],w,'°C','Nutrient water at the roots',w>24?[(w-24).toFixed(1)+' °C too warm → chill the tank, not the air',d_DC.a]:['In the 22–24 °C target band',d_DC.g],[18,22,24,30]);}
+  if(v==='chem'){const y1=70,y2=170;[[y1,4.5,8,5.5,6.5,sim.ph,'pH','pH of the feed'],[y2,0,3.5,1.5,2.2,sim.ec,'mS/cm','EC (feed strength)']].forEach(([y,lo,hi,a,b,val,u,l])=>{const X=v=>210+(v-lo)/(hi-lo)*400;d_txt(l,24,y+6,21,d_DC.dim,500);d_rr(210,y-10,400,20,10,'rgba(255,255,255,.08)');d_rr(X(a),y-10,X(b)-X(a),20,6,'rgba(107,191,138,.6)');const vx=X(val);dx.fillStyle='#fff';dx.fillRect(vx-2,y-16,4,32);d_txt(val.toFixed(u==='pH'?2:2)+' '+(u==='pH'?'':u),vx,y-24,20,d_DC.tx,700,'center');d_txt(lo+'',210,y+34,16,d_DC.dim,400,'center');d_txt(hi+'',610,y+34,16,d_DC.dim,400,'center');});}
+  if(v==='level'){const L=sim.level,lk=sim.ranges.level[0];d_rr(40,20,150,190,14,'rgba(255,255,255,.07)');const fh=180*L/100;d_rr(45,205-fh,140,fh,10,L<lk?d_DC.a:d_DC.b);
+    const ly=205-180*lk/100;dx.setLineDash([8,6]);dx.strokeStyle=d_DC.r;dx.lineWidth=3;dx.beginPath();dx.moveTo(30,ly);dx.lineTo(200,ly);dx.stroke();dx.setLineDash([]);
+    d_txt(Math.round(L)+'%',230,80,46,d_DC.tx,700);d_txt('Pump locks below '+lk+'%',230,124,22,d_DC.r,600);d_txt(sim.blocked?'Pump LOCKED: refill the tank':'Nutrient pump allowed',230,170,24,sim.blocked?d_DC.a:d_DC.g,700);}
+  if(v==='plan'){[['Pre-cool from 05:00','from Agri-Environment',1],['Root water ≤ 24 °C','from Water & Nutrients',null],['Clean pad 2','from Data & Analytics + Diagnosis',null]].forEach(([a,b,hi],i)=>{const y=14+i*70;d_rr(16,y,608,60,12,i===0?'rgba(235,170,60,.18)':'rgba(255,255,255,.06)');d_txt(a,34,y+28,24,i===0?'#F3C46A':d_DC.tx,700);d_txt(b,34,y+50,18,d_DC.dim,500);if(i===0)d_txt('follow this ↓',606,y+38,18,'#F3C46A',600,'right');});}
+  if(v==='reads'){const rows=[['Weather forecast','Thu 46 °C · Fri 44 °C',d_DC.a],['Air in',sim.tIn.toFixed(1)+' °C · '+Math.round(sim.rh)+' %',d_DC.g],['Air at pad',padOut().toFixed(1)+' °C',d_DC.g],['Light',(sim.light/1000).toFixed(1)+' klux',d_DC.g]];
+    rows.forEach(([a,b,c],i)=>{const y=10+i*52,k=Math.min(1,Math.max(0,(el-.2-i*.3)*3));dx.globalAlpha=k;d_rr(16,y,608,44,10,'rgba(255,255,255,.06)');dx.fillStyle=c;dx.beginPath();dx.arc(38,y+22,7,0,7);dx.fill();d_txt(a,56,y+29,21,d_DC.dim,500);d_txt(b,606,y+29,22,d_DC.tx,700,'right');dx.globalAlpha=1;});}
+  if(v==='csv'){const rows=sim.rows.filter(r=>/temp_air|temp_pad|lux|humidity/.test(r.line)).slice(-6);d_rr(4,4,632,222,10,'#08140F');
+    dx.font='600 18px Menlo,Consolas,monospace';dx.textAlign='left';dx.fillStyle='#5E7A6D';dx.fillText('device   kind        value   time',18,32);
+    rows.forEach((r,i)=>{const f=r.line.split(',');const y=64+i*30;const tm=(f[7]||'').slice(11,19);const cells=[[f[2],'#B9C9C0',18],[f[4],'#9AD9AE',118],[f[5]+' '+(f[6]||''),'#F3C46A',300],[tm,'#8FA89C',440]];
+      dx.font='600 20px Menlo,Consolas,monospace';cells.forEach(([c,col,x])=>{dx.fillStyle=col;dx.fillText(c,x,y);});});}
+  if(v==='pass'){[['temp_air → [24, 29] °C','inside hard limits · change ≤ 4 °C'],['pump_seconds → 140 s','≤ 300 s hard limit'],['root water ≤ 24 °C','inside limits']].forEach(([a,b],i)=>{const y=14+i*70,k=Math.min(1,Math.max(0,(el-1.4-i*.4)*3));d_rr(16,y,608,60,12,'rgba(107,191,138,'+(.08+.12*k)+')');d_txt(a,34,y+28,22,d_DC.tx,700);d_txt(b,34,y+50,18,d_DC.dim,500);dx.globalAlpha=k;d_txt('✓ passed',606,y+38,20,d_DC.g,700,'right');dx.globalAlpha=1;});}
+  if(v==='brain'){const ids=['sht_in','sht_pad','light','pzem','ds18','ph','ec','level','flow_cool','flow_irr'];d_rr(270,60,130,110,16,'#1E4A3C');d_txt('ESP32',335,108,26,'#9AD9AE',800,'center');d_txt('+ relays',335,138,18,d_DC.dim,500,'center');
+    ids.forEach((id,i)=>{const p=d_PID(id),y=14+i*21;dx.fillStyle=p.col;dx.beginPath();dx.arc(24,y+6,6,0,7);dx.fill();d_txt(p.short,38,y+12,16,d_DC.dim,500);dx.strokeStyle='rgba(154,217,174,.25)';dx.lineWidth=2;dx.beginPath();dx.moveTo(150,y+6);dx.bezierCurveTo(210,y+6,220,115,270,115);dx.stroke();
+      const u=((now/900+i*.37)%1);const bx=(1-u)**3*150+3*(1-u)**2*u*210+3*(1-u)*u*u*220+u**3*270,by=(1-u)**3*(y+6)+3*(1-u)**2*u*(y+6)+3*(1-u)*u*u*115+u**3*115;dx.fillStyle=p.col;dx.beginPath();dx.arc(bx,by,4,0,7);dx.fill();});
+    [['Fans',sim.fans],['Pad pump',sim.padPump],['Nutrient pump',sim.nutPump],['Root chiller',sim.chiller]].forEach(([l,on],i)=>{const y=34+i*46;dx.strokeStyle='rgba(154,217,174,.3)';dx.beginPath();dx.moveTo(400,115);dx.lineTo(450,y+14);dx.stroke();d_rr(450,y,170,30,15,on?'rgba(107,191,138,.85)':'rgba(255,255,255,.08)');d_txt(l+(on?' · ON':' · off'),535,y+21,17,on?'#0E2A21':d_DC.dim,700,'center');});}
+}
+/* boot */
+for(let i=0;i<14;i++)tick();sim.rows=[];
+go(0);requestAnimationFrame(loop);
+window.__dbg=(c)=>eval(c);
+})();
+</script>
+</body>
+</html>
